@@ -2,11 +2,14 @@
 
 Back to the [README](../README.md).
 
+
+
 ## Sample data
 
 **Just want to try it?** `make demo` (terminal) or `make demo-app` (Streamlit) uses a small bundled dataset in `data/sample/` (36 lessons, each with a short summary of what it teaches instead of transcript text, already indexed), so there is nothing to fetch. It still needs `OPENAI_API_KEY`. In Docker: `LICK_DATA_DIR=/app/data/sample docker compose up --build`. See `data/sample/README.md`.
 
 ## Full dataset
+
 
 The full data files are large and gitignored, so a fresh clone has none. Only `data/topics.txt` (the list of YouTube searches and channels) and the small `data/sample/` set are in the repo.
 
@@ -20,9 +23,11 @@ make index                  # labels each lesson's level and embeds the transcri
 - The app and the agent only read what `make index` produced. If the index is missing, search answers that it isn't ready and tells you to run `make index`, instead of labelling hundreds of lessons in the middle of a question.
 - Add your own topics by editing `data/topics.txt`, then run `make fetch` and `make index` again. The agent also appends topics there when it queues one.
 
+
 ## Docker
 
 `docker-compose.yml` runs the Streamlit app on http://localhost:8501 (bound to localhost; the app has no login). It reads your `.env` and mounts `./data`, so fetch the data first (`make fetch`, or `make docker-fetch` inside Docker). `docker compose up --build` is the same as `make docker-up`.
+
 
 ## Notebooks
 

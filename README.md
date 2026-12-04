@@ -8,7 +8,7 @@ An agent that finds well-taught blues guitar lessons for a song or technique, ra
 
 ## Why
 
-YouTube ranks lessons by engagement, not by how well they teach, so the clearest lessons are often buried. Nothing remembers which ones you chose or what to practice next. Blues Lick Finder searches transcripts of 750 lessons, ranks results on teaching quality (clear breakdown, slow demonstration, tab detail, the "why" behind the lick), and tracks your practice.
+Searching for a blues lesson usually means sifting through popular results to find one that actually teaches well, and nothing remembers which you chose or what to practice next. Blues Lick Finder searches transcripts of 750 lessons, ranks results on teaching quality (clear breakdown, slow demonstration, tab detail, the "why" behind the lick), and tracks your practice.
 
 ## Features
 
@@ -56,7 +56,7 @@ The model picks tools and returns lesson ids with reasons. Code verifies each id
 lick_finder/
   agent/          prompt, tools, tool messages
   business/       practice log, lesson catalog, topic queue
-  integrations/   YouTube fetching, embeddings, level labelling, search
+  integrations/   lesson fetching, embeddings, level labelling, search
 streamlit_app/    web chat with feedback buttons
 evals/            scenarios, judge, retrieval evaluation
 reports/          usage report over Logfire traces
