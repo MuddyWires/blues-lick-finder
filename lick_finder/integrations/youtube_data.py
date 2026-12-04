@@ -6,6 +6,7 @@ agent and notebook only read the cache and never fetch.
 """
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from youtube_transcript_api import IpBlocked, RequestBlocked, YouTubeTranscriptA
 
 from ..paths import DATA_PATH, TOPICS_PATH
 from .files import write_text_atomic
+
 
 load_dotenv()
 
@@ -36,7 +38,11 @@ PROMO_SIGNALS = (
 )
 
 
-transcript_api = YouTubeTranscriptApi()
+def make_transcript_api():
+    return YouTubeTranscriptApi()
+
+
+transcript_api = make_transcript_api()
 
 
 def load_topics(path=TOPICS_PATH):
