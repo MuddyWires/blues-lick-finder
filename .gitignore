@@ -19,3 +19,5 @@ reference/
 ideas.md
 notebooks/02-rag.ipynb
 .logfire/
+# optional machine-specific transcript client
+lick_finder/integrations/fetch_local.py
