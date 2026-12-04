@@ -154,11 +154,6 @@ def fetch_comments_and_chapters(video_ids):
     return extras_by_video
 
 
-def read_cache(path=DATA_PATH):
-    """The cached lessons, with no network calls (unlike load_lessons)."""
-    return json.loads(Path(path).read_text())
-
-
 def load_lessons(path=DATA_PATH):
     # Load cached lessons, fetching any topics from topics.txt that aren't
     # cached yet and adding comments to lessons that don't have them.

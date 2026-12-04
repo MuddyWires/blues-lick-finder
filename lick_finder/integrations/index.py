@@ -10,9 +10,9 @@ already cached, so a second run costs nothing. The app only reads the results.
 import sys
 
 from .embeddings import VectorIndex
+from .lesson_cache import read_cache
 from .levels import BATCH_SIZE, apply_levels, label_missing, print_usage
 from .search import make_chunks
-from .youtube_data import read_cache
 
 
 def build_index(batch_size=BATCH_SIZE):

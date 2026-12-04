@@ -15,8 +15,8 @@ from gitsource import chunk_documents
 from minsearch import Index
 
 from .embeddings import IndexNotBuilt, VectorIndex, best_chunk_per_video, retrieve
+from .lesson_cache import read_cache
 from .levels import apply_levels
-from .youtube_data import read_cache
 
 # IndexNotBuilt is re-exported: the agent layer catches it from here.
 __all__ = ["Engine", "IndexNotBuilt", "filter_level", "get_engine", "make_chunks", "search"]

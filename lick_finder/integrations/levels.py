@@ -146,7 +146,7 @@ def print_usage(labelled, total):
 
 
 if __name__ == "__main__":  # dry run: python -m lick_finder.integrations.levels 5
-    from .youtube_data import read_cache
+    from .lesson_cache import read_cache
 
     documents = read_cache()
     limit = int(sys.argv[1]) if len(sys.argv) > 1 else None

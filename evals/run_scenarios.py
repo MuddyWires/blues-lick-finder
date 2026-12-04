@@ -38,7 +38,7 @@ from lick_finder.agent import (
     present,
     render,
 )
-from lick_finder.integrations.youtube_data import read_cache
+from lick_finder.integrations.lesson_cache import read_cache
 from lick_finder.paths import PRACTICE_LOG_PATH, TOPICS_PATH
 from lick_finder.turn import is_output_tool, turn_summary
 from tests.llm.cost_tracker import display_total_usage
