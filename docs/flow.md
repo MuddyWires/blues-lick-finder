@@ -1,6 +1,6 @@
 # Flow diagrams
 
-Three views of the system, for anyone reading or evaluating the code: how one question travels through the agent, how the data behind it is prepared, and how the agent is measured. GitHub draws the diagrams from the text below. Orange outlines mark what the latest changes added.
+Three views of the system, for anyone reading or evaluating the code: how one question travels through the agent, how the data behind it is prepared, and how the agent is measured. GitHub draws the diagrams from the text below.
 
 1. [One question, end to end](#1-one-question-end-to-end)
 2. [How the data gets ready](#2-how-the-data-gets-ready)
@@ -32,8 +32,6 @@ flowchart TB
     present ==>|"show"| back
     present -.->|"still unknown<br/>after the retry"| dropped
 
-    classDef added stroke:#d97706,stroke-width:3px
-    class check,present,dropped added
 ```
 
 - The model returns video_ids and a reason per lesson. It never writes a title or a link; code looks them up.
@@ -76,8 +74,6 @@ flowchart LR
     npz -.->|"reads, never writes"| app
     lessons -.->|"reads"| app
 
-    classDef added stroke:#d97706,stroke-width:3px
-    class label,levels,embed,npz,app added
 ```
 
 - Labelling used to run inside the first search, one call per lesson. It now takes 80 calls instead of 750, in batches of 10, and saves safely after every batch.
