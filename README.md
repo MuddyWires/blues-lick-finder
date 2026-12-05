@@ -81,7 +81,7 @@ The agent passes its tool-use check on 63 of 65 scenarios, and search is scored 
 
 ## More docs
 
-[design.md](design.md) · [docs/flow.md](docs/flow.md) · [docs/data.md](docs/data.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/monitoring.md](docs/monitoring.md) · [docs/self-evaluation.md](docs/self-evaluation.md)
+[design.md](design.md) · [docs/flow.md](docs/flow.md) · [docs/data.md](docs/data.md) · [docs/evaluation.md](docs/evaluation.md) · [docs/monitoring.md](docs/monitoring.md) · [docs/self-evaluation.md](docs/self-evaluation.md) · [docs/contributing.md](docs/contributing.md)
 
 ## Limitations
 
