@@ -61,6 +61,17 @@ Run this again after a fresh clone. It is set per repository, not with `--global
 
 - The rules are in `.github/pr-rules.toml`. The workflow always reads them, and the script, from `main`, so a PR cannot change what judges it. A change to the rules takes effect after it is merged.
 - The script owns only labels with these prefixes, recalculates them on every push, and leaves other labels alone. Adding a triage label by hand changes nothing: labels are never read as input.
-- Try it locally: `uv run python -m scripts.pr_triage --pr N`, or `--commits A..B` for local commits. Create the labels once with `--ensure-labels`.
+- Try it locally: `uv run python -m scripts.pr_triage --pr N`, or `--commits A..B` for local commits. Create the labels once with `--ensure-labels`, and run it again after changing a label's colour or description in the rules.
 
-To pause it, disable the workflow in the Actions tab (`gh workflow disable pr-triage`). To remove it, delete the workflow, `scripts/pr_triage.py`, `.github/pr-rules.toml` and the tests in one PR. If `triage` ever becomes a required check, remove it from the branch protection first, or every PR will wait for a check that never runs.
+### The Actions policy it needs
+
+GitHub blocks `pull_request_target` on public repositories by default, because workflows that run a PR's code with write access are a common attack route. This workflow never checks out or runs the PR's code, so the repository allows the event for this one workflow:
+
+- Settings → Actions → Policies → "Allow pr-triage on pull_request_target"
+- Enforcement: Active. Target: path `.github/workflows/pr-triage.yml`. Restrict events: `pull_request_target` only. Actors: not restricted.
+
+Without the policy, the run ends in `startup_failure` and the PR gets no labels. If actors are ever restricted, add `dependabot[bot]`, or Dependabot PRs stop being triaged.
+
+### Pausing or removing it
+
+To pause it, disable the workflow in the Actions tab (`gh workflow disable pr-triage`). To remove it, delete the workflow, `scripts/pr_triage.py`, `.github/pr-rules.toml` and the tests in one PR, then delete the Actions policy above. If `triage` ever becomes a required check, remove it from the branch protection first, or every PR will wait for a check that never runs.
