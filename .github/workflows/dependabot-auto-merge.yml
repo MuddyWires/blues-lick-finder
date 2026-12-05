@@ -1,0 +1,32 @@
+name: dependabot-auto-merge
+
+# Turns on GitHub's auto-merge for low-risk Dependabot PRs only. The merge still
+# waits for the required checks (lint, test, docker). Everything else is merged by hand.
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'MuddyWires/blues-lick-finder'
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # Patch bumps of Python packages and the Docker image, and any GitHub Actions bump.
+      # yt-dlp is excluded: it uses date versions and CI does not test fetching.
+      - name: Enable auto-merge
+        if: >-
+          !contains(steps.meta.outputs.dependency-names, 'yt-dlp') && (
+            steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+            steps.meta.outputs.package-ecosystem == 'github_actions'
+          )
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

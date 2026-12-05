@@ -17,3 +17,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # One weekly PR for all patch bumps. yt-dlp stays separate: it uses date
+      # versions, and its updates are reviewed by hand.
+      patch-updates:
+        update-types: ["patch"]
+        exclude-patterns: ["yt-dlp"]
