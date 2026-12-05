@@ -2,6 +2,8 @@
 
 <!-- One or two sentences: what changes, and why. -->
 
+Closes #
+
 ## Checklist
 
 - [ ] One concern per PR (a refactor, a feature and a docs change are separate PRs)
