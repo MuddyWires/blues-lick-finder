@@ -6,11 +6,16 @@ import pytest
 
 from scripts.pr_triage import (
     AUTO,
+    MARKER,
     REVIEW,
+    Decision,
     FileChange,
     PullRequest,
+    comment_body,
     decide,
+    label_changes,
     load_rules,
+    lock_changes,
     matches,
     update_type,
 )
@@ -216,3 +221,67 @@ def test_path_patterns():
     assert matches("docs/a/b.md", "docs/**")
     assert matches("sub/CLAUDE.md", "CLAUDE.md")  # no "/" in the pattern: any folder
     assert not matches("docs.md", "docs/**")
+
+
+# ---------- uv.lock ----------
+
+LOCK_PATCH = """@@ -10,7 +10,7 @@
+ [[package]]
+ name = "openai"
+-version = "3.57.0"
++version = "3.65.0"
+ source = { registry = "https://pypi.org/simple" }
+@@ -40,6 +40,6 @@
+ [[package]]
+ name = "rich"
+-version = "14.0.0"
++version = "14.1.0"
+"""
+
+
+def test_lock_changes_finds_the_package_above_each_change():
+    change = FileChange("uv.lock", patch=LOCK_PATCH)
+    assert lock_changes(change, {"openai", "pydantic-ai"}) == {"openai"}
+    assert lock_changes(change, {"pydantic-ai"}) == set()
+
+
+def test_uv_lock_bump_of_an_agent_dependency_needs_test_llm():
+    d = decide(human(FileChange("uv.lock", additions=1, deletions=1, patch=LOCK_PATCH)), RULES)
+    assert "needs:test-llm" in d.labels
+    assert any("changes openai" in r for r in d.reasons)
+
+
+def test_dependency_listed_inside_another_package_is_not_a_change_of_it():
+    patch = '@@ -1,4 +1,4 @@\n name = "pydantic-ai-slim"\n-    { name = "openai" },\n+    { name = "openai", marker = "x" },\n'
+    assert lock_changes(FileChange("uv.lock", patch=patch), {"openai"}) == set()
+
+
+# ---------- applying ----------
+
+
+def test_label_changes_only_touch_the_scripts_own_labels():
+    add, remove = label_changes(
+        current=["triage:auto-merge-ok", "size:large", "dependencies", "my-own-label"],
+        wanted=["triage:needs-review", "needs:test-llm"],
+    )
+    assert add == ["needs:test-llm", "triage:needs-review"]
+    assert remove == ["size:large", "triage:auto-merge-ok"]
+
+
+def test_label_changes_nothing_to_do():
+    assert label_changes(["triage:needs-review"], ["triage:needs-review"]) == ([], [])
+
+
+def test_comment_starts_with_the_marker_and_lists_reasons():
+    body = comment_body(Decision(REVIEW, [REVIEW], ["touches a.py (why)"]))
+    assert body.startswith(MARKER) and "needs-review" in body and "- touches a.py (why)" in body
+
+
+def test_comment_neutralises_code_fences_in_file_names():
+    body = comment_body(Decision(REVIEW, [REVIEW], ["touches ```evil``` @someone"]))
+    inside = body.split("```text", 1)[1].rsplit("```", 1)[0]
+    assert "`" not in inside  # a file name cannot close the code block
+
+
+def test_comment_for_auto_merge_ok():
+    assert "No review reasons" in comment_body(Decision(AUTO, [AUTO], []))

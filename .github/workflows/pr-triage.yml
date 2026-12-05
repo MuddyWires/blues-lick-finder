@@ -1,0 +1,34 @@
+name: pr-triage
+
+# Advisory triage: labels each PR and keeps one comment with the reasons.
+# Nothing is merged from here.
+#
+# pull_request_target runs this file and the checkout from main (the base branch),
+# so a PR cannot change the rules or the script that judge it. The PR's code is
+# never checked out or run: the script reads the PR's file list through the API.
+# Not triggered on `labeled`: labels are output, never input.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-triage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7 # main, never the PR's head
+        with:
+          persist-credentials: false
+      - name: Triage
+        run: python3 -m scripts.pr_triage --pr "$PR" --apply
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}

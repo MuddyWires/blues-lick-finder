@@ -1,6 +1,7 @@
 """Decide whether a pull request can merge itself or needs a review.
 
     uv run python -m scripts.pr_triage --pr 14          # a PR on GitHub
+    uv run python -m scripts.pr_triage --pr 14 --apply  # also set its labels and comment
     uv run python -m scripts.pr_triage --commits A..B   # local commits as a stand-in PR
     uv run python -m scripts.pr_triage --ensure-labels  # create or update the labels
 
@@ -15,6 +16,7 @@ import os
 import re
 import subprocess
 import tomllib
+import urllib.parse
 from dataclasses import asdict, dataclass, field
 from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
@@ -148,6 +150,28 @@ def decide_dependabot(pr, rules):
 # ---------- human PRs ----------
 
 
+def lock_changes(change, names):
+    """Packages from `names` whose entry changes in a uv.lock diff.
+
+    Relies on the diff's context lines: each changed line is attributed to the
+    nearest `name = "..."` above it within the same hunk.
+    """
+    found, current = set(), None
+    for line in (change.patch or "").splitlines():
+        if line.startswith("@@"):
+            current = None
+            continue
+        text = line[1:].strip()
+        if text == "[[package]]":
+            current = None
+        elif m := re.match(r'name = "([^"]+)"', text):
+            current = m[1]
+        elif line[:1] in ("+", "-") and not line.startswith(("+++", "---")):
+            if current in names:
+                found.add(current)
+    return found
+
+
 def decide_human(pr, rules):
     size, review, label_rules = rules["size"], rules["review"], rules["labels"]
     reasons, labels = [], []
@@ -209,10 +233,15 @@ def decide_human(pr, rules):
             reasons.append(f"{lines} changed lines, over the auto-merge limit")
 
     paths = [f.path for f in pr.files]
+    llm_deps = set(label_rules["test_llm_dependencies"])
     dep_lines = [x for f in pr.files if f.path == "pyproject.toml" for x in added_lines(f)]
-    if any(matches_any(p, label_rules["test_llm_paths"]) for p in paths) or any(
-        d in x for x in dep_lines for d in label_rules["test_llm_dependencies"]
-    ):
+    changed_deps = {d for d in llm_deps if any(d in x for x in dep_lines)}
+    for f in pr.files:
+        if matches(f.path, "uv.lock"):
+            changed_deps |= lock_changes(f, llm_deps)
+    if changed_deps:
+        reasons.append(f"changes {short_list(sorted(changed_deps))}: run make test-llm")
+    if changed_deps or any(matches_any(p, label_rules["test_llm_paths"]) for p in paths):
         labels.append("needs:test-llm")
     if any(matches_any(p, label_rules["infra_paths"]) for p in paths):
         labels.append("area:infra")
@@ -229,6 +258,36 @@ def decide(pr, rules):
         reasons, labels = decide_human(pr, rules)
     verdict = REVIEW if reasons else AUTO
     return Decision(verdict, [verdict, *labels], reasons)
+
+
+# ---------- applying a decision: pure parts ----------
+
+OWNED_PREFIXES = ("triage:", "needs:", "size:", "area:")
+MARKER = "<!-- pr-triage -->"
+
+
+def label_changes(current, wanted):
+    """(to add, to remove). Only labels with the script's own prefixes are ever removed."""
+    owned = {name for name in current if name.startswith(OWNED_PREFIXES)}
+    return sorted(set(wanted) - set(current)), sorted(owned - set(wanted))
+
+
+def comment_body(decision):
+    """The one triage comment. Reasons contain file names from the PR, so they go in a
+    code block (no Markdown, no mentions) with fences neutralised."""
+    verdict = decision.verdict.removeprefix("triage:")
+    lines = [MARKER, f"**Triage: {verdict}**", ""]
+    if decision.reasons:
+        safe = [r.replace("`", "'")[:300] for r in decision.reasons[:20]]
+        lines += ["```text", *[f"- {r}" for r in safe], "```"]
+    else:
+        lines.append("No review reasons: small, and every file is on the auto-merge allowlist.")
+    lines += [
+        "",
+        "_Advisory only: nothing merges automatically from this yet. "
+        "Rules: `.github/pr-rules.toml` on main. Updated on every push._",
+    ]
+    return "\n".join(lines)
 
 
 # ---------- fetching (thin, not unit-tested) ----------
@@ -274,7 +333,7 @@ def local_pr(commit_range):
         path = paths[-1]
         stat = run("git", "diff", "--numstat", "-M", base, head, "--", *paths).split()
         additions, deletions = (0, 0) if not stat or stat[0] == "-" else map(int, stat[:2])
-        patch = run("git", "diff", "-M", "--unified=0", base, head, "--", *paths)
+        patch = run("git", "diff", "-M", base, head, "--", *paths)  # 3 context lines, like GitHub
         files.append(
             FileChange(path, STATUS.get(status[0], "modified"), additions, deletions, patch)
         )
@@ -302,6 +361,60 @@ def ensure_labels(repo, rules):
         print(f"label ready: {name}")
 
 
+def apply(repo, number, decision):
+    """Sync the script's labels and its single comment on the PR."""
+    current = [label["name"] for label in gh_json(f"repos/{repo}/issues/{number}/labels")]
+    add, remove = label_changes(current, decision.labels)
+    if add:
+        run(
+            "gh",
+            "api",
+            "-X",
+            "POST",
+            f"repos/{repo}/issues/{number}/labels",
+            *[arg for name in add for arg in ("-f", f"labels[]={name}")],
+        )
+    for name in remove:
+        run(
+            "gh",
+            "api",
+            "-X",
+            "DELETE",
+            f"repos/{repo}/issues/{number}/labels/{urllib.parse.quote(name, safe='')}",
+        )
+
+    me = (
+        "github-actions[bot]"
+        if os.getenv("GITHUB_ACTIONS")
+        else run("gh", "api", "user", "--jq", ".login").strip()
+    )
+    comments = gh_json(f"repos/{repo}/issues/{number}/comments?per_page=100")
+    mine = [c for c in comments if c["user"]["login"] == me and c["body"].startswith(MARKER)]
+    body = comment_body(decision)
+    if mine:
+        if mine[0]["body"] != body:
+            run(
+                "gh",
+                "api",
+                "-X",
+                "PATCH",
+                f"repos/{repo}/issues/comments/{mine[0]['id']}",
+                "-f",
+                f"body={body}",
+            )
+    else:
+        run(
+            "gh",
+            "api",
+            "-X",
+            "POST",
+            f"repos/{repo}/issues/{number}/comments",
+            "-f",
+            f"body={body}",
+        )
+    print(f"applied: +{add} -{remove}, comment {'updated' if mine else 'created'}")
+
+
 def current_repo():
     return (
         os.getenv("GITHUB_REPOSITORY")
@@ -317,7 +430,10 @@ def main():
     source.add_argument("--ensure-labels", action="store_true")
     parser.add_argument("--rules", default=RULES_PATH)
     parser.add_argument("--json", action="store_true", help="print the decision as JSON")
+    parser.add_argument("--apply", action="store_true", help="with --pr: set labels and comment")
     args = parser.parse_args()
+    if args.apply and not args.pr:
+        parser.error("--apply needs --pr")
 
     rules = load_rules(args.rules)
     if args.ensure_labels:
@@ -325,6 +441,8 @@ def main():
         return
     pr = fetch_pr(current_repo(), args.pr) if args.pr else local_pr(args.commits)
     decision = decide(pr, rules)
+    if args.apply:
+        apply(current_repo(), args.pr, decision)
     if args.json:
         print(json.dumps(asdict(decision)))
     else:
