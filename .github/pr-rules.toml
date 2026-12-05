@@ -1,0 +1,70 @@
+# PR triage rules, read by scripts/pr_triage.py.
+#
+# In CI the triage always reads this file from main, never from the PR, so a PR
+# cannot change the rules that judge it. Changes to this file need a review.
+#
+# Path patterns: a pattern with a "/" is matched against the full path
+# ("docs/**", ".github/**"); a pattern without one is matched against the file
+# name anywhere in the repo ("CLAUDE.md", "Dockerfile").
+#
+# Precedence: any review reason beats the auto-merge allowlist. Anything not on
+# the allowlist needs review.
+
+[size]
+large_lines = 300        # more changed lines than this: size:large
+large_files = 10         # more changed files than this: size:large
+auto_merge_max_lines = 100
+not_counted = ["uv.lock"]
+
+[auto_merge]
+# A human PR can auto-merge only if every file is on this list, nothing below
+# asks for review, and it is at most auto_merge_max_lines.
+paths = ["README.md", "docs/**"]
+
+[review]
+# Touching any of these always needs review, with the reason shown.
+paths = [
+  { pattern = "CLAUDE.md", why = "instructions for AI agents" },
+  { pattern = "AGENTS.md", why = "instructions for AI agents" },
+  { pattern = ".claude/**", why = "instructions for AI agents" },
+  { pattern = ".github/**", why = "CI, Dependabot or triage configuration" },
+  { pattern = "scripts/**", why = "repository scripts, including the triage itself" },
+  { pattern = "lick_finder/agent/**", why = "agent prompt or tools; CI does not test behaviour" },
+  { pattern = "evals/**", why = "evaluation scenarios or judge" },
+  { pattern = "Dockerfile", why = "container build" },
+  { pattern = "docker-compose.yml", why = "container setup" },
+  { pattern = ".gitignore", why = "could publish an ignored file" },
+  { pattern = ".env*", why = "environment settings" },
+  { pattern = "pyproject.toml", why = "dependencies or tool settings" },
+  { pattern = "uv.lock", why = "dependency versions" },
+  { pattern = "data/**", why = "data; check for third-party text" },
+]
+# Added lines containing any of these hide problems instead of fixing them.
+suppressions = ["# noqa", "ruff: noqa", "type: ignore", "pytest.mark.skip", "pytest.mark.xfail", "per-file-ignores"]
+binary_extensions = [".png", ".gif", ".jpg", ".jpeg", ".mp4", ".npz", ".pdf", ".zip"]
+
+[dependabot]
+login = "dependabot[bot]"
+# Files a Dependabot PR may touch. Anything else sends it to review.
+dependency_files = ["pyproject.toml", "uv.lock", "Dockerfile", ".github/workflows/**"]
+# Auto-merge: these update types, plus any bump in these ecosystems.
+auto_update_types = ["patch"]
+auto_ecosystems = ["github_actions"]
+# Groups configured in .github/dependabot.yml to hold patch bumps only.
+patch_groups = ["patch-updates"]
+never_auto = ["yt-dlp"]
+
+[labels]
+# Action labels, added only when they apply. Reasons go in the PR comment.
+test_llm_paths = ["lick_finder/agent/**"]
+test_llm_dependencies = ["pydantic-ai", "openai"]
+infra_paths = [".github/**", "scripts/**", "Dockerfile", "docker-compose.yml", "pyproject.toml"]
+data_paths = ["data/**"]
+
+[label_colors]
+"triage:auto-merge-ok" = { color = "2da44e", description = "Triage: on the allowlist, merges itself when CI is green" }
+"triage:needs-review" = { color = "d4a72c", description = "Triage: read it and merge by hand" }
+"needs:test-llm" = { color = "cf222e", description = "Run make test-llm before merging" }
+"size:large" = { color = "8c959f", description = "Over the size limit; consider splitting" }
+"area:infra" = { color = "8c959f", description = "Changes how the repo builds, checks or merges" }
+"area:data" = { color = "8c959f", description = "Touches data/; check for third-party text" }
