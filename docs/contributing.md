@@ -45,3 +45,22 @@ git config core.hooksPath ~/.config/git/hooks
 ```
 
 Run this again after a fresh clone. It is set per repository, not with `--global`, because a global hooks path makes git ignore `.git/hooks/` in every other repository.
+
+## PR triage (advisory)
+
+`.github/workflows/pr-triage.yml` labels every PR and keeps one comment with the reasons. It does not merge anything.
+
+| Label | Meaning |
+|---|---|
+| `triage:auto-merge-ok` | On the allowlist: small, docs only (or a Dependabot patch or Actions bump) |
+| `triage:needs-review` | Anything else; the comment says why |
+| `needs:test-llm` | Touches the agent, or changes `pydantic-ai` / `openai`: run `make test-llm` |
+| `size:large` | Over 300 changed lines or 10 files (not counting `uv.lock`) |
+| `area:infra` | Changes how the repo builds, checks or merges |
+| `area:data` | Touches `data/`: check for third-party text |
+
+- The rules are in `.github/pr-rules.toml`. The workflow always reads them, and the script, from `main`, so a PR cannot change what judges it. A change to the rules takes effect after it is merged.
+- The script owns only labels with these prefixes, recalculates them on every push, and leaves other labels alone. Adding a triage label by hand changes nothing: labels are never read as input.
+- Try it locally: `uv run python -m scripts.pr_triage --pr N`, or `--commits A..B` for local commits. Create the labels once with `--ensure-labels`.
+
+To pause it, disable the workflow in the Actions tab (`gh workflow disable pr-triage`). To remove it, delete the workflow, `scripts/pr_triage.py`, `.github/pr-rules.toml` and the tests in one PR. If `triage` ever becomes a required check, remove it from the branch protection first, or every PR will wait for a check that never runs.
