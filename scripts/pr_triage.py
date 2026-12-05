@@ -391,18 +391,7 @@ def apply(repo, number, decision):
     comments = gh_json(f"repos/{repo}/issues/{number}/comments?per_page=100")
     mine = [c for c in comments if c["user"]["login"] == me and c["body"].startswith(MARKER)]
     body = comment_body(decision)
-    if mine:
-        if mine[0]["body"] != body:
-            run(
-                "gh",
-                "api",
-                "-X",
-                "PATCH",
-                f"repos/{repo}/issues/comments/{mine[0]['id']}",
-                "-f",
-                f"body={body}",
-            )
-    else:
+    if not mine:
         run(
             "gh",
             "api",
@@ -412,7 +401,21 @@ def apply(repo, number, decision):
             "-f",
             f"body={body}",
         )
-    print(f"applied: +{add} -{remove}, comment {'updated' if mine else 'created'}")
+        outcome = "created"
+    elif mine[0]["body"] != body:
+        run(
+            "gh",
+            "api",
+            "-X",
+            "PATCH",
+            f"repos/{repo}/issues/comments/{mine[0]['id']}",
+            "-f",
+            f"body={body}",
+        )
+        outcome = "updated"
+    else:
+        outcome = "unchanged"
+    print(f"applied: +{add} -{remove}, comment {outcome}")
 
 
 def current_repo():

@@ -52,7 +52,7 @@ Run this again after a fresh clone. It is set per repository, not with `--global
 
 | Label | Meaning |
 |---|---|
-| `triage:auto-merge-ok` | On the allowlist: small, docs only (or a Dependabot patch or Actions bump) |
+| `triage:auto-merge-ok` | On the allowlist: small, docs only (or a Dependabot patch or Actions bump). Only Dependabot patch and Actions bumps merge themselves for now. |
 | `triage:needs-review` | Anything else; the comment says why |
 | `needs:test-llm` | Touches the agent, or changes `pydantic-ai` / `openai`: run `make test-llm` |
 | `size:large` | Over 300 changed lines or 10 files (not counting `uv.lock`) |

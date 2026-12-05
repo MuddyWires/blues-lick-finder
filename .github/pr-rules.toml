@@ -62,7 +62,7 @@ infra_paths = [".github/**", "scripts/**", "Dockerfile", "docker-compose.yml", "
 data_paths = ["data/**"]
 
 [label_colors]
-"triage:auto-merge-ok" = { color = "2da44e", description = "Triage: on the allowlist, merges itself when CI is green" }
+"triage:auto-merge-ok" = { color = "2da44e", description = "Triage: on the auto-merge allowlist (small docs or Dependabot patch)" }
 "triage:needs-review" = { color = "d4a72c", description = "Triage: read it and merge by hand" }
 "needs:test-llm" = { color = "cf222e", description = "Run make test-llm before merging" }
 "size:large" = { color = "8c959f", description = "Over the size limit; consider splitting" }
