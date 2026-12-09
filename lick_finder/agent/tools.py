@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 from typing import Any, Literal
 
@@ -21,6 +22,10 @@ from .results import ToolResult
 # Policy for the agent, not a business rule: one question may search this many
 # times. Nano tends to keep re-searching when results look off-topic.
 MAX_SEARCHES_PER_QUESTION = 2
+
+# A time like 1:35 or 1:02:05 (and the space after it). Descriptions often
+# repeat the chapter list with times; the model must not see times to copy.
+_TIME = re.compile(r"\b\d{1,2}(?::\d{2}){1,2}\b\s*")
 
 
 def searches_this_run(ctx: RunContext) -> int:
@@ -80,9 +85,25 @@ class LickFinderTools:
         if searches_this_run(ctx) >= MAX_SEARCHES_PER_QUESTION:
             return ToolResult.of("search_limit", next_step="stop")
         try:
-            return self._search(query, level=level)
+            results = self._search(query, level=level)
         except IndexNotBuilt:
             return ToolResult.of("index_missing", next_step="stop")
+        return [self._with_sections(result) for result in results]
+
+    def _with_sections(self, result: dict[str, Any]) -> dict[str, Any]:
+        """Show a result's sections as numbered titles, without start times, and
+        take times out of its description, so the model names a section by
+        number and never sees a section time to copy. The
+        numbers match the ones hydrate() resolves, as both come from the store."""
+        shown = {key: value for key, value in result.items() if key != "chapters"}
+        if isinstance(shown.get("description"), str):
+            shown["description"] = _TIME.sub("", shown["description"]).strip()
+        facts = self.lesson_store().facts(result.get("video_id"))
+        chapters = facts.chapters if facts else []
+        shown["sections"] = [
+            {"number": number, "title": chapter.title} for number, chapter in enumerate(chapters, 1)
+        ]
+        return shown
 
     def save_lesson(
         self, video_id: str, song: str, technique: str, key: str, level: str

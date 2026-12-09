@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 from pydantic_ai.messages import ModelResponse, ToolCallPart
+from pydantic_ai.models.function import FunctionModel
 
 
 def save(tools, video_id, song="Hide Away", technique="intro", key="E", level="beginner"):
@@ -35,3 +36,19 @@ def parallel_ctx(position, size=3):
         run_id="now",
         tool_call_id=f"call-{position}",
     )
+
+
+def scripted(*replies):
+    """A model that answers with each reply in turn (the last one repeats) and
+    records every request it was sent. A reply with `lessons` uses the
+    AgentResponse output, any other reply uses the plain Reply output."""
+    requests = []
+
+    def respond(messages, info):
+        requests.append(messages)
+        reply = replies[min(len(requests), len(replies)) - 1]
+        wanted = "AgentResponse" if "lessons" in reply else "Reply"
+        tool = next(t for t in info.output_tools if t.name.endswith(wanted))
+        return ModelResponse(parts=[ToolCallPart(tool.name, reply)])
+
+    return FunctionModel(respond), requests

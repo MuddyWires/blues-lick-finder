@@ -41,7 +41,7 @@ How the agent and its search are measured. Back to the [README](../README.md).
 ## Known limits
 
 - **Two scenarios still fail the tool check** (#14 "I loved it" and #33 "Unlike the first one"): the agent looks up your history and then stops without acting. It did this before the latest changes too.
-- **Quotes and timestamps are not verified** against the comments the search returned. Recommended lesson ids are checked; quoted comments inside the answer text are not.
+- **Quotes are not verified** against the comments the search returned. Recommended lesson ids and "Start here" sections are checked; quoted comments inside the answer text are not.
 - **The 60 labels** used to score the judge were written by an AI assistant, not by a person, so the judge numbers show agreement with it. The 65 scenarios were written with an AI assistant as well.
 - **Results vary between runs,** so one run per model is a rough comparison.
 - **The sample dataset is thin:** it searches short summaries of each lesson, not transcripts or comments, so its answers are less detailed than with the full data.

@@ -10,9 +10,11 @@ from .helpers import fake_ctx, parallel_ctx
 
 def test_search_lessons_passes_query_and_level_through(tools):
     assert tools.search_lessons(fake_ctx(), "hide away", level="beginner") == [
-        {"query": "hide away", "level": "beginner"}
+        {"query": "hide away", "level": "beginner", "sections": []}
     ]
-    assert tools.search_lessons(fake_ctx(), "hide away") == [{"query": "hide away", "level": None}]
+    assert tools.search_lessons(fake_ctx(), "hide away") == [
+        {"query": "hide away", "level": None, "sections": []}
+    ]
 
 
 def test_search_is_refused_after_the_limit_for_this_question(tools):
@@ -26,7 +28,9 @@ def test_search_is_refused_after_the_limit_for_this_question(tools):
 def test_searches_just_under_the_limit_still_run(tools):
     ctx = fake_ctx(searches_this_run=MAX_SEARCHES_PER_QUESTION - 1)
 
-    assert tools.search_lessons(ctx, "jazz chords") == [{"query": "jazz chords", "level": None}]
+    assert tools.search_lessons(ctx, "jazz chords") == [
+        {"query": "jazz chords", "level": None, "sections": []}
+    ]
 
 
 def test_searches_from_earlier_questions_do_not_count(tools):

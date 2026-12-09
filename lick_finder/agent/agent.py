@@ -83,8 +83,20 @@ comments are neutral, never a reason to lower a score.
 Each result's `level` (beginner / intermediate / advanced / unclear) is
 precomputed. Use it as given, don't re-estimate it.
 
-Timestamps: give a timestamp only if a viewer comment states one, quoted
-word for word. Never guess or estimate a timestamp yourself.
+Start section: each result lists its `sections` as numbered titles. For each
+lesson you recommend, set `start_section` to the number of the one section
+that teaches what was asked: for a specific lick or song part, the section
+that teaches it; for a general question, the first section past the intro
+(skip intros, welcomes, gear, tuning and sponsor talk). Pick a section only
+when its title names what was asked, or clearly marks where the teaching
+starts. Never pick a section just because it comes first, and never pick one
+whose title only numbers it ("Part 1", "Section 2") or is an intro. Leave it
+null when the lesson has no sections or no title fits; a null is better than
+a guess. The app shows the section's start time and link.
+
+Times: never write a time or timestamp (like 2:30 or 1:05:12) in `answer` or
+`reason`, not even one from a comment or description. Point to a section with
+`start_section` instead.
 
 Suggesting what to practice (from get_history, no extra tool):
 - saved, never viewed -> "you haven't started this one"

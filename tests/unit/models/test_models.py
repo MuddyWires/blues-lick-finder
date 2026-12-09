@@ -33,7 +33,7 @@ def test_an_answer_with_no_lessons_is_valid():
 
 def test_a_pick_needs_only_an_id_and_a_reason():
     pick = LessonPick(video_id="abc", reason="Slow, clear breakdown.")
-    assert pick.quote is None and pick.timestamp is None
+    assert pick.quote is None and pick.start_section is None
 
 
 def test_a_quote_keeps_its_like_count():
@@ -66,3 +66,10 @@ def test_labels_default_to_unknown_not_guessed():
     assert labels.key is None
     assert labels.style is None
     assert labels.technique == []
+
+
+def test_the_answer_schema_has_a_start_section_and_no_free_text_timestamp():
+    pick = AgentResponse.model_json_schema()["$defs"]["LessonPick"]["properties"]
+
+    assert "start_section" in pick
+    assert "timestamp" not in pick
