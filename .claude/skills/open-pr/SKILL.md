@@ -42,6 +42,7 @@ Branch naming and when to show diffs or commit are in `CLAUDE.md`. This skill st
 
 - Wait for CI: `gh pr checks <n> --watch`. `lint`, `test` and `docker` must pass.
 - Check the bot's triage labels and comment match the local verdict. If they differ, report it.
+- If the PR closes a ticket, move the ticket to `In review` on the board (see **Board status** in `docs/agents/issue-tracker.md`).
 - Report the PR link, the checks and the triage verdict to the maintainer.
 - **Never merge.** The maintainer reviews and clicks "Squash and merge".
 
