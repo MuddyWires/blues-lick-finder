@@ -13,6 +13,7 @@ Issues are public. Tickets describe learner-visible behaviour only: no data sour
 - **Blocking**: GitHub's native issue dependencies: `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is `gh api repos/<owner>/<repo>/issues/<n> --jq .id`. Fallback: a `Blocked by: #<n>` line at the top of the body.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
+- **Board status** (project #1, Status field): move the ticket to `In progress` when work on it starts (`/implement`, `/implement-spec`), and to `In review` when its PR opens. Use `gh project item-list 1 --owner <owner>` to find the item and `gh project item-edit` to set the field.
 - **Close**: `gh issue close <number> --comment "..."`
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
