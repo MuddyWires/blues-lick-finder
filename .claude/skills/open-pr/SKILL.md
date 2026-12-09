@@ -18,7 +18,7 @@ Branch naming and when to show diffs or commit are in `CLAUDE.md`. This skill st
 
 - Ask first for chat requests; in ticket work the commits may already exist (see `CLAUDE.md`).
 - Plain subject line saying what changed; a body only if the why isn't obvious.
-- End with the `Co-Authored-By:` line for Claude.
+- No `Co-Authored-By:` trailer or other Claude attribution.
 - Stage files by name; never commit `.env`, gitignored files, or unrelated untracked files.
 
 ## 3. Triage locally
@@ -36,7 +36,7 @@ Branch naming and when to show diffs or commit are in `CLAUDE.md`. This skill st
   - **Not verified**: anything that couldn't be checked yet. Say so plainly.
   - **Triage**: the local verdict from step 3.
   - **Checklist**: the template's items, ticked honestly (leave unticked what isn't true, with a note).
-  - End with the Claude Code line.
+  - No "Generated with Claude Code" line or other Claude attribution.
 
 ## 5. After opening
 
