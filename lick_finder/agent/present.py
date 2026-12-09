@@ -1,8 +1,9 @@
 """Turn the model's structured answer into what the user sees.
 
-The model only returns picks: a video_id and a reason. Everything else about a
-lesson (title, channel, level, link, outline of sections) is copied from our own data by
-LessonStore.hydrate(). A pick whose video_id is not in the data is dropped and
+The model only returns picks: a video_id, a reason and optionally a section
+number. Everything else about a lesson (title, channel, level, link, outline of
+sections, the "Start here" section's time and link) is copied from our own data
+by LessonStore.hydrate(). A pick whose video_id is not in the data is dropped and
 flagged, so a made-up or mistyped lesson never reaches the user as if it were real.
 """
 
@@ -22,6 +23,14 @@ def _clock(seconds: int) -> str:
     hours, rest = divmod(seconds, 3600)
     minutes, secs = divmod(rest, 60)
     return f"{hours}:{minutes:02}:{secs:02}" if hours else f"{minutes}:{secs:02}"
+
+
+def _start_here(lesson: RecommendedLesson) -> str:
+    """The "Start here" line, or nothing when there is no start section."""
+    if lesson.start is None:
+        return ""
+    start = lesson.start
+    return f"   Start here: {_clock(start.start_sec)} {start.title}  {start.link}\n"
 
 
 def _outline(facts: LessonFacts) -> str:
@@ -55,7 +64,10 @@ def render_lessons(presented: Presented) -> str:
         blocks.append(
             f"{number}. {facts.title}\n"
             f"   {facts.channel} · {facts.level} · {facts.duration_min} min\n"
-            f"   {facts.url}\n" + _outline(facts) + f"   Why: {lesson.pick.reason}"
+            f"   {facts.url}\n"
+            + _start_here(lesson)
+            + _outline(facts)
+            + f"   Why: {lesson.pick.reason}"
         )
     if presented.dropped:
         blocks.append(DROPPED_NOTE.format(n=len(presented.dropped)))
@@ -72,6 +84,17 @@ def _escape_markdown(text: str) -> str:
     """Titles and channel names are other people's text: show them as text, not as
     Markdown links or formatting."""
     return re.sub(r"([\\`*_{}\[\]()#+!<>|~])", r"\\\1", text)
+
+
+def _start_here_markdown(lesson: RecommendedLesson) -> str:
+    """The "Start here" line as Markdown: the time is the link, the title is escaped."""
+    if lesson.start is None:
+        return ""
+    start = lesson.start
+    return (
+        f"   Start here: [{_clock(start.start_sec)}]({start.link}) "
+        f"{_escape_markdown(start.title)}  \n"
+    )
 
 
 def _outline_markdown(facts: LessonFacts) -> str:
@@ -93,7 +116,10 @@ def render_lessons_markdown(presented: Presented) -> str:
         blocks.append(
             f"{number}. **{_escape_markdown(facts.title)}**  \n"
             f"   {_escape_markdown(facts.channel)} · {facts.level} · {facts.duration_min} min  \n"
-            f"   <{facts.url}>  \n" + _outline_markdown(facts) + f"   Why: {lesson.pick.reason}"
+            f"   <{facts.url}>  \n"
+            + _start_here_markdown(lesson)
+            + _outline_markdown(facts)
+            + f"   Why: {lesson.pick.reason}"
         )
     if presented.dropped:
         blocks.append(DROPPED_NOTE.format(n=len(presented.dropped)))

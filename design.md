@@ -22,7 +22,7 @@ These are the messages the agent must handle, chosen by the user:
 |---|---|---|
 | a | "Find me the best lesson for the Hide Away intro." | search |
 | b | "Easy BB King licks, I'm a beginner." | search filtered by level |
-| c | "Show me the lick at the start of the Pride and Joy solo." | search; a timestamp only if a viewer comment gives one |
+| c | "Show me the lick at the start of the Pride and Joy solo." | search; "Start here" points to the section that teaches the solo |
 | f | "What have I saved for string bending?" | history |
 | g | "What should I practice today?" | history with views and likes |
 | h | "Find more lessons like the one I liked last week." | history (liked) + search |
@@ -79,7 +79,7 @@ No extra tool. The agent calls `get_history` and infers a suggestion from the sa
 |---|---|---|
 | `level` per video (beginner / intermediate / advanced / unclear) | `search_lessons(level=...)`, requests b and "Magic Sam beginner licks" | Labelled offline by `make index`, 10 videos per `gpt-5.4-mini` call (title, tags, start of transcript and comments), cached in `data/levels.json`. 750 lessons: 342 intermediate, 194 beginner, 180 unclear, 34 advanced (about $0.40 for the whole catalog). Unclear lessons stay eligible when a level is requested. |
 
-Timestamps are still out of scope. The agent gives a timestamp only when a viewer comment states it, quoted word for word, and never guesses one. Deep links to specific licks were considered and parked: they need ~53 minutes of transcript re-fetching, and a cheaper option exists (show the agent a video's chapters, already stored in `lessons.json`).
+Times come only from each lesson's sections (the chapters its creator published). Search results show the model each lesson's sections as numbered titles without times; it picks the "Start here" section by number, and code builds the link from the stored start time, so the link always lands on a real section. A number that is not one of the lesson's sections is dropped and the outline is still shown. The answer text never states a time.
 
 ## Retrieval
 

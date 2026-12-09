@@ -87,11 +87,13 @@ class LessonPick(BaseModel):
             "Null if no returned comment is about the teaching. Never invent one."
         ),
     )
-    timestamp: str | None = Field(
+    start_section: int | None = Field(
         default=None,
         description=(
-            "A position in the video as written (m:ss or h:mm:ss), only if a "
-            "returned viewer comment states one. Null otherwise. Never guess."
+            "The `number` of the one section in this lesson's `sections` (from "
+            "search_lessons) that teaches what was asked; for a general question, the "
+            "first section past the intro. Null when the lesson has no sections or no "
+            "section title clearly fits. Never guess."
         ),
     )
 
@@ -223,4 +225,13 @@ class RecommendedLesson(BaseModel):
     labels: LessonLabels | None = Field(
         default=None, description=("Present once the labelling pass has run for this video.")
     )
-    pick: LessonPick = Field(description="The agent's reason, quote and timestamp for this lesson.")
+    pick: LessonPick = Field(
+        description="The agent's reason, quote and start section for this lesson."
+    )
+    start: Chapter | None = Field(
+        default=None,
+        description=(
+            "The section the pick's start_section names, from our data. None when "
+            "the pick gave none or it is not one of this lesson's sections."
+        ),
+    )

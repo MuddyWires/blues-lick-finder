@@ -43,15 +43,27 @@ class LessonStore:
 
     def hydrate(self, picks: list[LessonPick]):
         """Turn the agent's picks into full lessons. Picks whose ID isn't in
-        our data are dropped and returned separately, so the caller can flag them."""
+        our data are dropped and returned separately, so the caller can flag them.
+        A pick's start_section counts the lesson's sections from 1; one that is
+        missing or out of range gives no start, and the lesson is kept."""
         lessons, unknown = [], []
         for pick in picks:
             facts = self.facts(pick.video_id)
             if facts is None:
                 unknown.append(pick.video_id)
             else:
-                lessons.append(RecommendedLesson(facts=facts, pick=pick))
+                lessons.append(
+                    RecommendedLesson(facts=facts, pick=pick, start=_start_section(facts, pick))
+                )
         return lessons, unknown
+
+
+def _start_section(facts: LessonFacts, pick: LessonPick) -> Chapter | None:
+    """The section the pick's start_section names, counting from 1, or None."""
+    number = pick.start_section
+    if number is None or not 1 <= number <= len(facts.chapters):
+        return None
+    return facts.chapters[number - 1]
 
 
 @lru_cache(maxsize=1)

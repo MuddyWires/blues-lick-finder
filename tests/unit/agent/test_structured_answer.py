@@ -6,34 +6,19 @@ network, no API key.
 """
 
 import pytest
-from pydantic_ai.messages import ModelRequest, ModelResponse, RetryPromptPart, ToolCallPart
-from pydantic_ai.models.function import FunctionModel
+from pydantic_ai.messages import ModelRequest, RetryPromptPart
 
 from lick_finder.agent import LickFinderAgentConfig, create_agent, present, render
 from lick_finder.agent.agent import UNKNOWN_LESSON_MESSAGE
 from lick_finder.models import AgentResponse, LessonPick
+
+from .helpers import scripted
 
 pytestmark = pytest.mark.asyncio
 
 
 def pick(video_id, reason="Clear breakdown."):
     return {"video_id": video_id, "reason": reason}
-
-
-def scripted(*replies):
-    """A model that answers with each reply in turn (the last one repeats) and
-    records every request it was sent. A reply with `lessons` uses the
-    AgentResponse output, any other reply uses the plain Reply output."""
-    requests = []
-
-    def respond(messages, info):
-        requests.append(messages)
-        reply = replies[min(len(requests), len(replies)) - 1]
-        wanted = "AgentResponse" if "lessons" in reply else "Reply"
-        tool = next(t for t in info.output_tools if t.name.endswith(wanted))
-        return ModelResponse(parts=[ToolCallPart(tool.name, reply)])
-
-    return FunctionModel(respond), requests
 
 
 async def ask(tools, *replies):
