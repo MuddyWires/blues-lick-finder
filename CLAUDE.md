@@ -6,7 +6,7 @@ Blues lesson agent (pydantic-ai, `gpt-5.4-mini`). Overview: `README.md`, `design
 
 - All changes go through a branch and PR; never push to `main`, never merge. Use the `open-pr` skill to ship.
 - Chat requests: show the diff before editing code, and wait for approval. Commit only when asked.
-- Ticket work (`/implement`, `/implement-spec`): edit and commit freely on the ticket's branch, no approval per edit.
+- Ticket work (`/implement`, `/implement-spec`): first set the ticket to In progress on the board (`docs/agents/issue-tracker.md`), then edit and commit freely on the ticket's branch, no approval per edit.
 - Always ask before pushing, opening a PR or a draft PR. Never merge into `main`.
 - Never commit `.env`, gitignored files, personal paths, keys or third-party text (transcripts, comments).
 - `make test-llm`, `make eval`, `make retrieval` and `make judge` call real models and cost money: run them only when a change can alter agent behaviour or search, and report the cost.
