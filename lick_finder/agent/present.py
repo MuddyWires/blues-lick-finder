@@ -1,7 +1,7 @@
 """Turn the model's structured answer into what the user sees.
 
 The model only returns picks: a video_id and a reason. Everything else about a
-lesson (title, channel, level, link) is copied from our own data by
+lesson (title, channel, level, link, outline of sections) is copied from our own data by
 LessonStore.hydrate(). A pick whose video_id is not in the data is dropped and
 flagged, so a made-up or mistyped lesson never reaches the user as if it were real.
 """
@@ -9,11 +9,29 @@ flagged, so a made-up or mistyped lesson never reaches the user as if it were re
 import re
 from dataclasses import dataclass
 
-from ..models import AgentResponse, RecommendedLesson, Reply
+from ..models import AgentResponse, LessonFacts, RecommendedLesson, Reply
 
+NO_SECTIONS_NOTE = "No sections listed for this lesson."
 DROPPED_NOTE = (
     "Note: {n} recommended lesson(s) were left out because they are not in the lesson data."
 )
+
+
+def _clock(seconds: int) -> str:
+    """A start time as YouTube shows it: 1:35, or 1:02:05 past an hour."""
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours}:{minutes:02}:{secs:02}" if hours else f"{minutes}:{secs:02}"
+
+
+def _outline(facts: LessonFacts) -> str:
+    """Each section on its own line: start time, title, a link that starts there."""
+    if not facts.chapters:
+        return f"   {NO_SECTIONS_NOTE}\n"
+    return "".join(
+        f"     {_clock(chapter.start_sec)} {chapter.title}  {chapter.link}\n"
+        for chapter in facts.chapters
+    )
 
 
 @dataclass
@@ -37,8 +55,7 @@ def render_lessons(presented: Presented) -> str:
         blocks.append(
             f"{number}. {facts.title}\n"
             f"   {facts.channel} · {facts.level} · {facts.duration_min} min\n"
-            f"   {facts.url}\n"
-            f"   Why: {lesson.pick.reason}"
+            f"   {facts.url}\n" + _outline(facts) + f"   Why: {lesson.pick.reason}"
         )
     if presented.dropped:
         blocks.append(DROPPED_NOTE.format(n=len(presented.dropped)))
@@ -57,6 +74,17 @@ def _escape_markdown(text: str) -> str:
     return re.sub(r"([\\`*_{}\[\]()#+!<>|~])", r"\\\1", text)
 
 
+def _outline_markdown(facts: LessonFacts) -> str:
+    """The outline as Markdown lines: the start time is the link (built from our
+    data), the creator's section title is escaped plain text."""
+    if not facts.chapters:
+        return f"   {NO_SECTIONS_NOTE}  \n"
+    return "".join(
+        f"   [{_clock(chapter.start_sec)}]({chapter.link}) {_escape_markdown(chapter.title)}  \n"
+        for chapter in facts.chapters
+    )
+
+
 def render_lessons_markdown(presented: Presented) -> str:
     """The same lessons as Markdown, for the Streamlit app (which collapses plain line breaks)."""
     blocks = []
@@ -65,8 +93,7 @@ def render_lessons_markdown(presented: Presented) -> str:
         blocks.append(
             f"{number}. **{_escape_markdown(facts.title)}**  \n"
             f"   {_escape_markdown(facts.channel)} · {facts.level} · {facts.duration_min} min  \n"
-            f"   <{facts.url}>  \n"
-            f"   Why: {lesson.pick.reason}"
+            f"   <{facts.url}>  \n" + _outline_markdown(facts) + f"   Why: {lesson.pick.reason}"
         )
     if presented.dropped:
         blocks.append(DROPPED_NOTE.format(n=len(presented.dropped)))
