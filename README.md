@@ -86,5 +86,5 @@ The agent passes its tool-use check on 63 of 65 scenarios, and search is scored 
 ## Limitations
 
 - Quoted comments and timestamps in answers are not verified; lesson ids are.
-- The bundled sample data uses short summaries instead of transcripts, so answers are less detailed than with the full dataset.
+- The bundled sample data uses short summaries instead of transcripts, so answers are less detailed than with the full dataset. It has no lesson sections, so each lesson shows "No sections listed for this lesson." instead of an outline.
 - Two scenarios (un-liking and "I loved it") still fail: the agent looks up history and stops without acting.

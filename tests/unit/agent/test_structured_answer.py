@@ -138,5 +138,6 @@ async def test_the_markdown_version_keeps_each_field_on_its_own_line_and_escapes
         "**Cool \\[lick\\]\\(http://evil.example\\) \\*now\\***  \n" in text
     )  # shown as text, not a link
     assert "[lick](http://evil.example)" not in text
-    assert text.count("  \n") == 3  # title, channel line, link: each ends in a Markdown line break
+    # title, channel line, link, no-sections note: each ends in a Markdown line break
+    assert text.count("  \n") == 4
     assert "Why: Clear." in text
