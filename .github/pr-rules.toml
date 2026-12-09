@@ -56,7 +56,14 @@ never_auto = ["yt-dlp"]
 
 [labels]
 # Action labels, added only when they apply. Reasons go in the PR comment.
-test_llm_paths = ["lick_finder/agent/**"]
+# Files that shape agent behaviour: the prompt, tools and what tools return.
+# Presentation (present.py) changes output after the model, so it needs review only.
+test_llm_paths = [
+  "lick_finder/agent/agent.py",
+  "lick_finder/agent/tools.py",
+  "lick_finder/agent/tool_messages.py",
+  "lick_finder/agent/results.py",
+]
 test_llm_dependencies = ["pydantic-ai", "openai"]
 infra_paths = [".github/**", "scripts/**", "Dockerfile", "docker-compose.yml", "pyproject.toml"]
 data_paths = ["data/**"]

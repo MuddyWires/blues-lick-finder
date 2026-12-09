@@ -65,6 +65,11 @@ def test_agent_code_needs_review_and_test_llm():
     assert d.verdict == REVIEW and "needs:test-llm" in d.labels
 
 
+def test_presentation_code_needs_review_but_not_test_llm():
+    d = decide(human(f("lick_finder/agent/present.py")), RULES)
+    assert d.verdict == REVIEW and "needs:test-llm" not in d.labels
+
+
 def test_triage_files_themselves_need_review_and_are_infra():
     d = decide(human(f(".github/pr-rules.toml"), f("scripts/pr_triage.py")), RULES)
     assert d.verdict == REVIEW and "area:infra" in d.labels
