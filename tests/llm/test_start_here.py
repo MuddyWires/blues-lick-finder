@@ -46,7 +46,8 @@ PRIDE_AND_JOY = [
     lesson(
         "pjvague0001",
         "Pride and Joy Guitar Lesson",
-        "The opening lick of the solo, slowly, string by string, then up to speed.",
+        "We cover the main riff, the verse rhythm, the turnaround and the opening "
+        "lick of the solo, each slowly and then up to speed.",
         [(0, "Part 1"), (200, "Part 2"), (400, "Part 3")],
     ),
     lesson(

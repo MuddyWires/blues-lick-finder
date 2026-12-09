@@ -92,8 +92,10 @@ class LessonPick(BaseModel):
         description=(
             "The `number` of the one section in this lesson's `sections` (from "
             "search_lessons) that teaches what was asked; for a general question, the "
-            "first section past the intro. Null when the lesson has no sections or no "
-            "section title clearly fits. Never guess."
+            "first section past the intro. Only a section whose title names what was "
+            "asked or where the teaching starts: never a title that only numbers it "
+            "('Part 1', 'Section 2'), never an intro, never just the first one. Null "
+            "when the lesson has no sections or no title fits: null beats a guess."
         ),
     )
 

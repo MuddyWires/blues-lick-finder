@@ -79,7 +79,7 @@ No extra tool. The agent calls `get_history` and infers a suggestion from the sa
 |---|---|---|
 | `level` per video (beginner / intermediate / advanced / unclear) | `search_lessons(level=...)`, requests b and "Magic Sam beginner licks" | Labelled offline by `make index`, 10 videos per `gpt-5.4-mini` call (title, tags, start of transcript and comments), cached in `data/levels.json`. 750 lessons: 342 intermediate, 194 beginner, 180 unclear, 34 advanced (about $0.40 for the whole catalog). Unclear lessons stay eligible when a level is requested. |
 
-Times come only from each lesson's sections (the chapters its creator published). Search results show the model each lesson's sections as numbered titles without times; it picks the "Start here" section by number, and code builds the link from the stored start time, so the link always lands on a real section. A number that is not one of the lesson's sections is dropped and the outline is still shown. The answer text never states a time.
+Times come only from each lesson's sections (the chapters its creator published). Search results show the model each lesson's sections as numbered titles without times; it picks the "Start here" section by number, and code builds the link from the stored start time, so the link always lands on a real section. A number that is not one of the lesson's sections, or names a section whose title only numbers it ("Part 2"), is dropped and the outline is still shown: the model guesses on such titles, so code refuses them. The answer text never states a time.
 
 ## Retrieval
 

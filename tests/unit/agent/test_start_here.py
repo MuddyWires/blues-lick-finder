@@ -85,3 +85,24 @@ async def test_start_here_in_the_app_is_a_time_link_and_a_plain_title(ask):
 
     start = text.index(f"Start here: [1:05]({URL}&t=65s) \\[lick\\]\\(x\\) \\*now\\*  \n")
     assert text.index(f"<{URL}>  \n") < start < text.index(f"[0:00]({URL}&t=0s) Intro")
+
+
+@pytest.mark.parametrize("title", ["Part 2", "section 2", "Chapter 2:", "PART II", "2", "Part 2."])
+async def test_no_start_here_when_the_title_only_numbers_the_section(ask, title):
+    chapters = [{"start_time": 0, "title": "Part 1"}, {"start_time": 95, "title": title}]
+
+    text = render(await ask({"start_section": 2}, chapters))
+
+    assert "Start here" not in text
+    assert f"1:35 {title}  {URL}&t=95s" in text  # the outline still lists it
+
+
+@pytest.mark.parametrize(
+    "title", ["Part 2: the solo lick", "how to / Part 1 Intro", "2 Turnarounds"]
+)
+async def test_a_numbered_title_with_words_can_still_be_the_start(ask, title):
+    chapters = [{"start_time": 0, "title": "Intro"}, {"start_time": 95, "title": title}]
+
+    text = render(await ask({"start_section": 2}, chapters))
+
+    assert f"Start here: 1:35 {title}  {URL}&t=95s" in text
