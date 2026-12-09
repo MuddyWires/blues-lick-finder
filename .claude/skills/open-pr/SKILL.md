@@ -32,6 +32,7 @@ Branch naming and when to show diffs or commit are in `CLAUDE.md`. This skill st
 - `gh pr create --base main --head <branch>` with a description that has:
   - **What and why**: a few sentences. `Closes #N` (or `Part of #N`) when there is a ticket.
   - **Tests**: what ran and the results (including `make test-llm` cost if run).
+  - **Review**: if a code review ran (e.g. at the end of `/implement`), what it found and what was fixed or left; otherwise "none".
   - **Not verified**: anything that couldn't be checked yet. Say so plainly.
   - **Triage**: the local verdict from step 3.
   - **Checklist**: the template's items, ticked honestly (leave unticked what isn't true, with a note).
