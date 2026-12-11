@@ -19,10 +19,10 @@ demo-app:        ## the Streamlit chat on the bundled sample data
 index:           ## label new lessons and embed new chunks (the only step that calls OpenAI to prepare data)
 	uv run python -m lick_finder.integrations.index
 
-db:              ## build or update the lesson database of the data folder from lessons.json and levels.json (free)
+db:              ## build or update the lesson database of the data folder from lessons.json and levels.json (free, logged to logs/)
 	uv run python -m lick_finder.integrations.catalog_import
 
-import-practice-log: ## once: copy the old practice_log.json of the data folder into its database (refuses if lessons are saved)
+import-practice-log: ## once: copy the old practice_log.json of the data folder into its database (refuses if lessons are saved; logged to logs/)
 	uv run python -m lick_finder.integrations.practice_log_import
 
 lint:            ## ruff lint and format check (what CI runs)

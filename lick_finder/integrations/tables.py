@@ -32,6 +32,15 @@ class Section(SQLModel, table=True):
     end_sec: int | None = None
 
 
+class Comment(SQLModel, table=True):
+    """A viewer comment on a lesson, with its like count."""
+
+    id: int | None = Field(default=None, primary_key=True)  # keeps the lesson's order
+    lesson_id: str = Field(foreign_key="lesson.video_id", index=True)
+    text: str = ""
+    likes: int = 0
+
+
 class SavedLesson(SQLModel, table=True):
     """A lesson the learner saved to the practice log, with the song, technique,
     key and level they saved it with. The link is built from video_id."""
