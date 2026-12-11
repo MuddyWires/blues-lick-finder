@@ -1,5 +1,7 @@
 """save_lesson and get_history, the thin layer over PracticeLog."""
 
+from tests.catalog import set_saved_date
+
 from .helpers import save
 
 
@@ -45,13 +47,11 @@ def test_get_history_liked_only_and_limit(tools):
     assert len(tools.get_history(limit=2)) == 2
 
 
-def test_get_history_is_newest_first(tools):
+def test_get_history_is_newest_first(tools, tmp_path):
     save(tools, "old")
     save(tools, "new")
-    entries = tools.log._read()
-    entries[0]["saved_date"] = "2026-01-01"
-    entries[1]["saved_date"] = "2026-06-01"
-    tools.log._write(entries)
+    set_saved_date(tmp_path, "old", "2026-01-01")
+    set_saved_date(tmp_path, "new", "2026-06-01")
 
     assert [e["video_id"] for e in tools.get_history()] == ["new", "old"]
 
@@ -62,7 +62,6 @@ def test_save_lesson_rejects_an_id_that_is_not_in_the_lesson_data(tools):
     assert result.status == "not_in_catalog"
     assert "xyz123" not in result.message
     assert tools.get_history() == []
-    assert not tools.practice_log_path.exists()
 
 
 def test_save_lesson_still_saves_a_known_id(tools):

@@ -6,7 +6,6 @@ import re
 from sqlalchemy import Engine
 
 from ..integrations.catalog import has_lesson, read_lesson
-from ..integrations.db import get_engine
 from ..models import Chapter, LessonFacts, LessonPick, RecommendedLesson
 
 # A section title that only numbers the section ("Part 2", "Section 3:", "II")
@@ -75,8 +74,3 @@ def _start_section(facts: LessonFacts, pick: LessonPick) -> Chapter | None:
     if _ONLY_A_NUMBER.fullmatch(section.title):
         return None
     return section
-
-
-def get_store():
-    """The store over the current data folder's database."""
-    return LessonStore(get_engine())

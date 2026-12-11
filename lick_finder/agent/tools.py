@@ -14,9 +14,10 @@ from ..business import (
     TopicAlreadyQueued,
     TopicQueue,
 )
-from ..business.lessons import get_store
+from ..business.lessons import LessonStore
+from ..integrations.db import db_path, get_engine
 from ..integrations.search import IndexNotBuilt, search
-from ..paths import PRACTICE_LOG_PATH, TOPICS_PATH
+from ..paths import TOPICS_PATH
 from .results import ToolResult
 
 # Policy for the agent, not a business rule: one question may search this many
@@ -53,21 +54,21 @@ class LickFinderTools:
 
     def __init__(
         self,
-        practice_log_path: Path = PRACTICE_LOG_PATH,
+        db: Path | None = None,
         topics_path: Path = TOPICS_PATH,
         search_fn=search,
-        store=None,
     ):
-        self.practice_log_path = practice_log_path
+        """`db` is the database file; the current data folder's by default."""
+        engine = get_engine(db or db_path())
         self.topics_path = topics_path
         self._search = search_fn
-        self._store = store
-        self.log = PracticeLog(practice_log_path, catalog=store)
+        self._store = LessonStore(engine)
+        self.log = PracticeLog(engine)
         self.topics = TopicQueue(topics_path)
 
     def lesson_store(self):
         """The lesson data used to check and fill in recommended lessons."""
-        return self._store if self._store is not None else get_store()
+        return self._store
 
     def search_lessons(
         self, ctx: RunContext, query: str, level: str | None = None

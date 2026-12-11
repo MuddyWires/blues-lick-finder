@@ -58,7 +58,7 @@ No extra tool. The agent calls `get_history` and infers a suggestion from the sa
 - **Only chosen lessons are saved.** The agent doesn't log every recommendation, so the history reflects what I actually practice.
 - **Saving and liking are separate tools.** You save a lesson when you pick it, but only know if you like it after practicing.
 - **Replay goes through a tool.** Opening a URL directly would work, but the agent could not record the view, and (g) depends on views.
-- **No `user_id` yet.** History lives in one file (e.g. `data/practice_log.json`). When other users arrive, `user_id` becomes one extra input on tools 2–5.
+- **No `user_id` yet.** History lives in one table of the data folder's database (`saved_lesson` in `lick_finder.db`). When other users arrive, `user_id` becomes one extra input on tools 2–5.
 - **Search is vector-based by default.** Chunks are embedded with `text-embedding-3-small` (cached in `data/chunk_embeddings.npz`). See "Retrieval" below for the eval.
 - **Starting the agent never fetches from YouTube.** It reads the cache only. Fetching is the separate command `python -m lick_finder.integrations.youtube_data`, so the "queue, don't fetch live" decision also holds at startup. It never labels or embeds either: that is `make index` (`lick_finder.integrations.index`), so a question cannot trigger hundreds of OpenAI calls. If the index is missing, `search_lessons` answers with a fixed message instead.
 

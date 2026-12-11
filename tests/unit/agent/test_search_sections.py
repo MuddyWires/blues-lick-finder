@@ -3,7 +3,7 @@ only. No start times, so it cannot copy a time into its answer; it names a
 section by its number instead."""
 
 from lick_finder.agent import LickFinderTools
-from tests.catalog import catalog_store
+from tests.catalog import catalog_db
 
 from .helpers import fake_ctx
 
@@ -26,10 +26,9 @@ RESULTS = [
 def search_results(tmp_path):
     (tmp_path / "topics.txt").write_text("")
     tools = LickFinderTools(
-        practice_log_path=tmp_path / "log.json",
         topics_path=tmp_path / "topics.txt",
         search_fn=lambda query, level=None: RESULTS,
-        store=catalog_store(
+        db=catalog_db(
             tmp_path,
             [
                 {"video_id": "abc", "chapters": CHAPTERS},
