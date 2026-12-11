@@ -63,6 +63,8 @@ def split(value, sep="|"):
 def copy_db(tmp, keep_saved):
     """A copy of the data folder's database (sqlite's backup, so it includes
     what is still in the WAL), with or without its saved lessons."""
+    if not db_path().exists():
+        raise SystemExit(f"{db_path()} not found: run `make db` first")
     copy = tmp / DB_NAME
     with closing(sqlite3.connect(db_path())) as source, closing(sqlite3.connect(copy)) as target:
         source.backup(target)
@@ -85,7 +87,7 @@ def make_tools(seed, tmp):
 
 
 def read_log(tools):
-    return tools.get_history(limit=10_000)
+    return tools.log.list(limit=None)
 
 
 def topic_lines(tools):

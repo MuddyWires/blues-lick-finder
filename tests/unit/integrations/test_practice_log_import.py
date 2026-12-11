@@ -74,6 +74,17 @@ def test_a_second_run_refuses_and_changes_nothing(folder, capsys):
     assert [e["video_id"] for e in saved(folder)] == ["b", "a"]
 
 
+def test_a_lesson_listed_twice_fails_the_whole_import(folder, capsys):
+    write_log(folder, [entry("a", "2026-01-01"), entry("a", "2026-02-01")])
+
+    with pytest.raises(SystemExit) as failed:
+        main(folder)
+
+    assert failed.value.code != 0
+    assert "more than once" in capsys.readouterr().err
+    assert saved(folder) == []
+
+
 def test_an_entry_for_a_lesson_not_in_the_catalog_fails_the_whole_import(folder, capsys):
     write_log(folder, [entry("a", "2026-01-01"), entry("gone", "2026-02-01")])
 

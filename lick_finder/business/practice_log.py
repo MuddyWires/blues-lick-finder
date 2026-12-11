@@ -32,7 +32,7 @@ class PracticeLog:
         self._catalog = LessonStore(engine)
 
     def has(self, video_id: str) -> bool:
-        return isinstance(video_id, str) and saved_lessons.has_saved(self._engine, video_id)
+        return saved_lessons.has_saved(self._engine, video_id)
 
     def add(self, video_id: str, song: str, technique: str, key: str, level: str) -> dict:
         # Checked here so the reply is the usual one; the foreign key is the backstop.
@@ -54,8 +54,8 @@ class PracticeLog:
             raise LessonAlreadySaved
         return _entry(saved)
 
-    def list(self, filter: str | None = None, liked_only: bool = False, limit: int = 10):
-        """Saved lessons, newest first."""
+    def list(self, filter: str | None = None, liked_only: bool = False, limit: int | None = 10):
+        """Saved lessons, newest first; limit=None lists them all."""
         entries = [_entry(s) for s in saved_lessons.list_saved(self._engine, liked_only)]
 
         if filter:

@@ -4,7 +4,7 @@ Streamlit and later the API can share the practice log."""
 
 from datetime import date
 
-from sqlalchemy import Engine, func
+from sqlalchemy import Engine
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -65,11 +65,6 @@ def like(engine: Engine, video_id: str) -> SavedLesson | None:
         session.commit()
         session.refresh(saved)
         return saved
-
-
-def count_saved(engine: Engine) -> int:
-    with Session(engine) as session:
-        return session.exec(select(func.count()).select_from(SavedLesson)).one()
 
 
 def _find(session: Session, video_id: str) -> SavedLesson | None:

@@ -32,6 +32,11 @@ def import_practice_log(engine: Engine, entries: list[dict]) -> int:
         if session.exec(select(func.count()).select_from(SavedLesson)).one():
             raise ImportRefused("the database already has saved lessons; nothing was imported")
         ids = [entry["video_id"] for entry in entries]
+        repeated = sorted({video_id for video_id in ids if ids.count(video_id) > 1})
+        if repeated:
+            raise ImportRefused(
+                f"saved more than once: {', '.join(repeated)}; nothing was imported"
+            )
         known = set(session.exec(select(Lesson.video_id).where(Lesson.video_id.in_(ids))).all())
         missing = [video_id for video_id in ids if video_id not in known]
         if missing:

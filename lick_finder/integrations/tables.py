@@ -1,4 +1,4 @@
-"""The catalog tables. Alembic owns the schema (see migrations/): change a model,
+"""The catalog tables and the saved lessons that point at them. Alembic owns the schema (see migrations/): change a model,
 then add a migration, or the migrations check fails."""
 
 from datetime import date
