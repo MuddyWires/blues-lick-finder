@@ -44,6 +44,7 @@ services:
   # Not started by `up`: docker compose --profile tools up db-browser
   db-browser:
     # Built here: the published sqlite-web image is amd64-only on an old Python.
+    # Dependabot does not see this pin; bump it by hand.
     build:
       dockerfile_inline: |
         FROM python:3.13-slim
