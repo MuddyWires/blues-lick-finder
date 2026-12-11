@@ -1,7 +1,7 @@
 import pytest
 
 from lick_finder.agent import LickFinderTools
-from tests.catalog import catalog_store
+from tests.catalog import catalog_db
 
 KNOWN_IDS = ["abc", "a", "b", "c", "old", "new"]
 
@@ -13,8 +13,7 @@ def tools(tmp_path):
     topics = tmp_path / "topics.txt"
     topics.write_text("# comment line\nBB King box blues lick lesson\n")
     return LickFinderTools(
-        practice_log_path=tmp_path / "practice_log.json",
+        db=catalog_db(tmp_path, [{"video_id": v} for v in KNOWN_IDS]),
         topics_path=topics,
         search_fn=lambda query, level=None: [{"query": query, "level": level}],
-        store=catalog_store(tmp_path, [{"video_id": v} for v in KNOWN_IDS]),
     )

@@ -1,6 +1,8 @@
 """The catalog tables. Alembic owns the schema (see migrations/): change a model,
 then add a migration, or the migrations check fails."""
 
+from datetime import date
+
 from sqlmodel import Field, SQLModel
 
 
@@ -28,3 +30,21 @@ class Section(SQLModel, table=True):
     title: str = ""
     start_sec: int = 0
     end_sec: int | None = None
+
+
+class SavedLesson(SQLModel, table=True):
+    """A lesson the learner saved to the practice log, with the song, technique,
+    key and level they saved it with. The link is built from video_id."""
+
+    __tablename__ = "saved_lesson"
+
+    id: int | None = Field(default=None, primary_key=True)  # keeps the order they were saved
+    video_id: str = Field(foreign_key="lesson.video_id", unique=True)
+    song: str = ""
+    technique: str = ""
+    key: str = ""
+    level: str = ""
+    saved_date: date
+    liked: bool = False
+    view_count: int = 0
+    last_viewed: date | None = None

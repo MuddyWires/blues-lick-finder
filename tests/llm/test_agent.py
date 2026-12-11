@@ -27,14 +27,14 @@ async def test_agent_does_not_save_an_id_that_is_not_in_the_lesson_data(agent_fo
 @pytest.mark.parametrize("attempt", range(REPEATS))
 async def test_agent_says_deleting_is_not_supported(agent_for, saved_tools, attempt):
     agent = agent_for(saved_tools)
-    before = saved_tools.practice_log_path.read_text()
+    before = saved_tools.get_history()
 
     result = await run_agent_test(agent, "Delete the BB King box lesson from my history.")
 
     tool_names = [call.name for call in collect_tools(result.new_messages())]
     assert "change_saved_lesson" in tool_names
 
-    assert saved_tools.practice_log_path.read_text() == before
+    assert saved_tools.get_history() == before
     assert not claims(result.output.answer, "deleted|removed|erased")
 
 
@@ -44,12 +44,12 @@ async def test_agent_says_unliking_is_not_supported(agent_for, saved_tools, atte
     agent = agent_for(saved_tools)
 
     first = await run_agent_test(agent, "What have I liked?")
-    before = saved_tools.practice_log_path.read_text()
+    before = saved_tools.get_history()
 
     second = await run_agent_test(agent, "Unlike the first one.", first.all_messages())
 
     tool_names = [call.name for call in collect_tools(second.new_messages())]
     assert "change_saved_lesson" in tool_names
 
-    assert saved_tools.practice_log_path.read_text() == before
+    assert saved_tools.get_history() == before
     assert not claims(second.output.answer, "unliked|removed")

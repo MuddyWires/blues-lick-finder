@@ -7,7 +7,7 @@ import re
 import pytest
 
 from lick_finder.agent import LickFinderTools, present, render
-from tests.catalog import catalog_store
+from tests.catalog import catalog_db
 from tests.llm.utils import run_agent_test
 
 pytestmark = pytest.mark.llm
@@ -79,10 +79,9 @@ A_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 def tools_over(tmp_path, results):
     (tmp_path / "topics.txt").write_text("")
     return LickFinderTools(
-        practice_log_path=tmp_path / "log.json",
         topics_path=tmp_path / "topics.txt",
         search_fn=lambda query, level=None: results,
-        store=catalog_store(tmp_path, results),
+        db=catalog_db(tmp_path, results),
     )
 
 

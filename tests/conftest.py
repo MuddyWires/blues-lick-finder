@@ -4,7 +4,7 @@ import pytest
 from dotenv import load_dotenv
 
 from lick_finder.agent import LickFinderAgentConfig, LickFinderTools, create_agent
-from tests.catalog import catalog_store
+from tests.catalog import catalog_db
 from tests.llm.cost_tracker import display_total_usage
 
 load_dotenv()
@@ -82,15 +82,14 @@ def pytest_sessionfinish(session, exitstatus):
 
 @pytest.fixture
 def tools(tmp_path):
-    """Tools over a temp practice log and topics file, with two known lessons
+    """Tools over a throwaway database and topics file, with two known lessons
     and a fake search. Nothing touches the real data."""
     topics = tmp_path / "topics.txt"
     topics.write_text("")
     return LickFinderTools(
-        practice_log_path=tmp_path / "practice_log.json",
+        db=catalog_db(tmp_path, LESSONS, LEVELS),
         topics_path=topics,
         search_fn=lambda query, level=None: LESSONS,
-        store=catalog_store(tmp_path, LESSONS, LEVELS),
     )
 
 

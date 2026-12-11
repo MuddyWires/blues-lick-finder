@@ -6,9 +6,10 @@ the results to evals/results/results_<timestamp>.csv.
     uv run python -m evals.run_scenarios --workers 2
     uv run python -m evals.run_scenarios --model openai:gpt-5.4-mini
 
-Each scenario gets its own temp practice log and topics file, so the real data
-is never touched. The `seed` column picks the starting log: `default` is a copy
-of data/practice_log.json, `empty` is nothing saved, `many` is 12 saved lessons.
+Each scenario gets its own copy of the database and topics file, so the real
+data is never touched. The `seed` column picks the starting practice log:
+`default` is what the database has saved, `empty` is nothing saved, `many` is
+12 saved lessons.
 The `setup` column holds earlier user turns (separated by `||`) that run first,
 so a scenario can start from a conversation. Only the last question is scored.
 
@@ -20,10 +21,11 @@ answers still need a human (or judge) read against `expected_behavior`.
 import argparse
 import asyncio
 import csv
-import json
 import shutil
+import sqlite3
 import tempfile
 import time
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -38,8 +40,9 @@ from lick_finder.agent import (
     present,
     render,
 )
+from lick_finder.integrations.db import DB_NAME, db_path
 from lick_finder.integrations.lesson_cache import read_cache
-from lick_finder.paths import PRACTICE_LOG_PATH, TOPICS_PATH
+from lick_finder.paths import TOPICS_PATH
 from lick_finder.turn import is_output_tool, turn_summary
 from tests.llm.cost_tracker import display_total_usage
 from tests.llm.judge import judge
@@ -57,12 +60,23 @@ def split(value, sep="|"):
     return [v.strip() for v in value.split(sep) if v.strip()]
 
 
+def copy_db(tmp, keep_saved):
+    """A copy of the data folder's database (sqlite's backup, so it includes
+    what is still in the WAL), with or without its saved lessons."""
+    copy = tmp / DB_NAME
+    with closing(sqlite3.connect(db_path())) as source, closing(sqlite3.connect(copy)) as target:
+        source.backup(target)
+        if not keep_saved:
+            with target:
+                target.execute("DELETE FROM saved_lesson")
+    return copy
+
+
 def make_tools(seed, tmp):
-    log, topics = tmp / "practice_log.json", tmp / "topics.txt"
+    topics = tmp / "topics.txt"
     topics.write_text(TOPICS_PATH.read_text() if TOPICS_PATH.exists() else "")
-    if seed == "default" and PRACTICE_LOG_PATH.exists():
-        shutil.copy(PRACTICE_LOG_PATH, log)
-    tools = LickFinderTools(practice_log_path=log, topics_path=topics)
+    db = copy_db(tmp, keep_saved=seed == "default")
+    tools = LickFinderTools(db=db, topics_path=topics)
     if seed == "many":
         for lesson in read_cache()[:MANY]:
             video_id = lesson["video_id"]
@@ -71,9 +85,7 @@ def make_tools(seed, tmp):
 
 
 def read_log(tools):
-    return (
-        json.loads(tools.practice_log_path.read_text()) if tools.practice_log_path.exists() else []
-    )
+    return tools.get_history(limit=10_000)
 
 
 def topic_lines(tools):

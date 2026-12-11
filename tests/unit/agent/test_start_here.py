@@ -13,7 +13,7 @@ from lick_finder.agent import (
     render,
     render_markdown,
 )
-from tests.catalog import catalog_store
+from tests.catalog import catalog_db
 
 from .helpers import scripted
 
@@ -33,20 +33,17 @@ def ask(tmp_path):
     fields, then present its answer as the learner sees it."""
 
     async def run(pick, chapters=SECTIONS):
-        store = catalog_store(
-            tmp_path, [{"video_id": "abc", "title": "Hide Away", "chapters": chapters}]
-        )
+        db = catalog_db(tmp_path, [{"video_id": "abc", "title": "Hide Away", "chapters": chapters}])
         (tmp_path / "topics.txt").write_text("")
         tools = LickFinderTools(
-            practice_log_path=tmp_path / "log.json",
             topics_path=tmp_path / "topics.txt",
             search_fn=lambda query, level=None: [],
-            store=store,
+            db=db,
         )
         lesson = {"video_id": "abc", "reason": "R.", **pick}
         model, _ = scripted({"answer": "Try this.", "lessons": [lesson]})
         result = await create_agent(LickFinderAgentConfig(model=model), tools).run("hide away?")
-        return present(result.output, store)
+        return present(result.output, tools.lesson_store())
 
     return run
 

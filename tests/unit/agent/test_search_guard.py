@@ -62,10 +62,9 @@ def test_a_missing_index_becomes_a_fixed_message_not_a_crash(tmp_path):
     topics = tmp_path / "topics.txt"
     topics.write_text("")
     tools = LickFinderTools(
-        practice_log_path=tmp_path / "log.json",
+        db=tmp_path / "unused.db",
         topics_path=topics,
         search_fn=broken_search,
-        store={},
     )
 
     result = tools.search_lessons(fake_ctx(), "hide away")

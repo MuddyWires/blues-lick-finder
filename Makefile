@@ -1,4 +1,4 @@
-.PHONY: help install demo demo-app index db lint format test test-llm run app label eval judge retrieval logs-to-cases fetch docker-up docker-fetch docker-index docker-db
+.PHONY: help install demo demo-app index db import-practice-log lint format test test-llm run app label eval judge retrieval logs-to-cases fetch docker-up docker-fetch docker-index docker-db
 
 help:            ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/'
@@ -21,6 +21,9 @@ index:           ## label new lessons and embed new chunks (the only step that c
 
 db:              ## build or update the lesson database of the data folder from lessons.json and levels.json (free)
 	uv run python -m lick_finder.integrations.catalog_import
+
+import-practice-log: ## once: copy the old practice_log.json of the data folder into its database (refuses if lessons are saved)
+	uv run python -m lick_finder.integrations.practice_log_import
 
 lint:            ## ruff lint and format check (what CI runs)
 	uv run ruff check .

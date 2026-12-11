@@ -4,7 +4,7 @@ They call real models, so they run only with `uv run pytest --llm`."""
 import pytest
 
 from lick_finder.agent import LickFinderTools
-from tests.catalog import catalog_store
+from tests.catalog import catalog_db
 from tests.llm.judge import assert_criteria, judge
 from tests.llm.utils import run_agent_test
 
@@ -52,10 +52,9 @@ def bb_king_tools(tmp_path):
     topics.write_text("")
     levels = {r["video_id"]: {"level": r["level"]} for r in BB_KING_RESULTS}
     return LickFinderTools(
-        practice_log_path=tmp_path / "practice_log.json",
         topics_path=topics,
         search_fn=lambda query, level=None: BB_KING_RESULTS,
-        store=catalog_store(tmp_path, BB_KING_RESULTS, levels),
+        db=catalog_db(tmp_path, BB_KING_RESULTS, levels),
     )
 
 
