@@ -39,3 +39,22 @@ services:
     <<: *app
     command: ["python", "-m", "lick_finder.integrations.catalog_import"]
     profiles: ["fetch"]
+
+  # Browse the lesson database, read-only, on http://localhost:8080.
+  # Not started by `up`: docker compose --profile tools up db-browser
+  db-browser:
+    # Built here: the published sqlite-web image is amd64-only on an old Python.
+    # Dependabot does not see this pin; bump it by hand.
+    build:
+      dockerfile_inline: |
+        FROM python:3.13-slim
+        RUN pip install --no-cache-dir sqlite-web==0.6.4
+    image: blues-lick-finder-db-browser:local
+    user: "1000:1000"   # same user as the app, so it never owns files in ./data
+    command: ["sqlite_web", "--host", "0.0.0.0", "--port", "8080", "--no-browser",
+              "--read-only", "${LICK_DATA_DIR:-/app/data}/lick_finder.db"]
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8080:8080"   # localhost only: the browser has no login
+    profiles: ["tools"]
