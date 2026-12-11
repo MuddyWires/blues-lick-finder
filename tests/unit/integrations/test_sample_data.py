@@ -92,6 +92,32 @@ def test_search_documents_carry_each_lessons_comments_in_order(tmp_path):
     ]
 
 
+# Every field a search result carries. The agent reads all of them (it quotes
+# comments, for one), so a new search method must return exactly these.
+SEARCH_RESULT_FIELDS = {
+    "video_id", "title", "channel", "description", "tags", "duration_sec",
+    "view_count", "topic", "url", "level", "comments", "content", "start",
+}  # fmt: skip
+
+
+def test_search_results_carry_every_field_the_agent_reads(tmp_path):
+    sample_database(tmp_path)
+    shutil.copy(SAMPLE / "chunk_embeddings.npz", tmp_path / "chunk_embeddings.npz")
+    code = (
+        "import json; from lick_finder.integrations.search import search; "
+        "print(json.dumps([sorted(r) for r in search('blues shuffle', method='tfidf')]))"
+    )
+    out = subprocess.run(
+        [sys.executable, "-c", code],
+        env={"LICK_DATA_DIR": str(tmp_path), "PATH": "", "PYTHONPATH": str(Path(__file__).parents[3])},
+        capture_output=True, text=True, check=True,
+    ).stdout  # fmt: skip
+
+    results = json.loads(out)
+    assert results
+    assert all(set(fields) == SEARCH_RESULT_FIELDS for fields in results)
+
+
 def test_lick_data_dir_points_the_app_at_another_folder(tmp_path):
     code = (
         "from lick_finder.paths import DATA_DIR, LEVELS_PATH; print(DATA_DIR); print(LEVELS_PATH)"
