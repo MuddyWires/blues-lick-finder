@@ -1,4 +1,4 @@
-.PHONY: help install demo demo-app index db import-practice-log lint format test test-llm run app label eval judge retrieval logs-to-cases fetch docker-up docker-fetch docker-index docker-db
+.PHONY: help install demo demo-app index db import-practice-log lint format test test-llm run app label eval judge retrieval logs-to-cases fetch docker-up docker-fetch docker-index docker-db docker-db-browser
 
 help:            ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/'
@@ -73,3 +73,6 @@ docker-index:    ## label and embed inside Docker (writes to ./data)
 
 docker-db:       ## build or update the lesson database inside Docker (writes to ./data)
 	docker compose --profile fetch run --rm db
+
+docker-db-browser: ## browse the lesson database read-only on http://localhost:8080 (Docker, localhost only)
+	docker compose --profile tools up --build db-browser

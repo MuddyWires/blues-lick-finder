@@ -29,7 +29,7 @@ make db                     # imports the lessons, sections, comments and levels
 
 ## Docker
 
-`docker-compose.yml` runs the Streamlit app on http://localhost:8501 (bound to localhost; the app has no login). It reads your `.env` and mounts `./data`, so fetch the data first (`make fetch`, `make index` and `make db`, or `make docker-fetch`, `make docker-index` and `make docker-db` inside Docker). The app upgrades the database schema when it starts. `docker compose up --build` is the same as `make docker-up`.
+`docker-compose.yml` runs the Streamlit app on http://localhost:8501 (bound to localhost; the app has no login). It reads your `.env` and mounts `./data`, so fetch the data first (`make fetch`, `make index` and `make db`, or `make docker-fetch`, `make docker-index` and `make docker-db` inside Docker). The app upgrades the database schema when it starts. `docker compose up --build` is the same as `make docker-up`. To look at the tables, `make docker-db-browser` serves a read-only database browser on http://localhost:8080 (also localhost only; it starts only with the `tools` profile).
 
 
 ## Notebooks
