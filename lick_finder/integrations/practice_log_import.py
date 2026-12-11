@@ -67,22 +67,19 @@ def _saved(entry: dict) -> SavedLesson:
 def main(data_dir: Path = DATA_DIR) -> int:
     source = Path(data_dir) / LOG_NAME
     path = db_path(data_dir)
-    with import_log(data_dir, "practice log import") as log:
+    with import_log(data_dir, "practice log import") as run_log:
         if not source.exists():
-            log.info("%s: not found, nothing to import", source)
+            run_log.info("%s: not found, nothing to import", source)
             return 0
         migrate(path)
         try:
             copied = import_practice_log(get_engine(path), json.loads(source.read_text()))
         except ImportRefused as refused:
-            log.error("%s: %s", path, refused)
-            copied = None
-        else:
-            log.info(
-                "%s: %d saved lessons imported from %s (the file is kept)", path, copied, source
-            )
-    if copied is None:
-        raise SystemExit(1)
+            run_log.error("%s: %s", path, refused)
+            raise SystemExit(1) from None
+        run_log.info(
+            "%s: %d saved lessons imported from %s (the file is kept)", path, copied, source
+        )
     return copied
 
 

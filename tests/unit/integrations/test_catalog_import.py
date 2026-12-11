@@ -140,3 +140,24 @@ def test_a_failing_import_logs_the_error_in_full(tmp_path):
 
     [log] = log_texts(tmp_path)
     assert "Traceback" in log and "ValueError" in log
+
+
+def test_a_lesson_not_yet_levelled_keeps_the_level_it_has(tmp_path, capsys):
+    write_data(tmp_path, LESSONS)
+    main(tmp_path)
+    write_data(tmp_path, LESSONS, levels={})
+    capsys.readouterr()
+
+    main(tmp_path)
+
+    assert "(0 new, 0 updated)" in capsys.readouterr().out
+    assert store(tmp_path).facts("a").level == "beginner"
+
+
+def test_two_runs_in_the_same_second_write_two_log_files(tmp_path):
+    write_data(tmp_path, LESSONS)
+
+    main(tmp_path)
+    main(tmp_path)
+
+    assert len(log_texts(tmp_path)) == 2

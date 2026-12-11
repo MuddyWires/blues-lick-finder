@@ -11,6 +11,7 @@ their output is this import's input.
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy import Engine, delete, func
 from sqlmodel import Session, select
@@ -39,26 +40,30 @@ def import_catalog(engine: Engine, documents: list[dict], levels: dict) -> Impor
     # A video_id repeated in the input: the last copy wins, as when it was a dict.
     docs = {doc["video_id"]: doc for doc in documents}
     with Session(engine) as session:
-        known = {lesson.video_id: lesson for lesson in session.exec(select(Lesson))}
-        stored = _stored_children(session)
+        stored = {lesson.video_id: lesson for lesson in session.exec(select(Lesson))}
+        stored_children = _stored_children(session)
         new = updated = 0
         for video_id, doc in docs.items():
-            lesson = _lesson(doc, levels.get(video_id) or {})
-            sections, comments = _sections(doc), _comments(doc)
-            current = known.get(video_id)
+            current = stored.get(video_id)
+            # A lesson fetched but not levelled yet keeps the level it has.
+            level = levels.get(video_id) or (current and _level_of(current)) or {}
+            lesson = _lesson(doc, level)
+            children = Children(_sections(doc), _comments(doc))
             if current is None:
                 session.add(lesson)
                 session.flush()  # the lesson first, so the foreign keys hold
                 new += 1
-            elif _changed(current, lesson, stored.get(video_id), sections, comments):
+            elif current.model_dump() != lesson.model_dump() or _rows(children) != (
+                stored_children.get(video_id) or Children([], [])
+            ):
                 current.sqlmodel_update(lesson.model_dump())
                 session.exec(delete(Section).where(Section.lesson_id == video_id))
                 session.exec(delete(Comment).where(Comment.lesson_id == video_id))
                 updated += 1
             else:
                 continue
-            session.add_all(sections)
-            session.add_all(comments)
+            session.add_all(children.sections)
+            session.add_all(children.comments)
         session.commit()
         return ImportCounts(
             lessons=session.exec(select(func.count()).select_from(Lesson)).one(),
@@ -69,22 +74,31 @@ def import_catalog(engine: Engine, documents: list[dict], levels: dict) -> Impor
         )
 
 
-def _stored_children(session: Session) -> dict[str, tuple[list, list]]:
+class Children(NamedTuple):
+    """A lesson's sections and comments, as models or as comparable rows."""
+
+    sections: list
+    comments: list
+
+
+def _stored_children(session: Session) -> dict[str, Children]:
     """Each stored lesson's sections and comments, as comparable rows."""
-    children: dict[str, tuple[list, list]] = {}
+    children: dict[str, Children] = {}
     for section in session.exec(select(Section).order_by(Section.lesson_id, Section.position)):
-        children.setdefault(section.lesson_id, ([], []))[0].append(_section_row(section))
+        children.setdefault(section.lesson_id, Children([], [])).sections.append(
+            _section_row(section)
+        )
     for comment in session.exec(select(Comment).order_by(Comment.id)):
-        children.setdefault(comment.lesson_id, ([], []))[1].append(_comment_row(comment))
+        children.setdefault(comment.lesson_id, Children([], [])).comments.append(
+            _comment_row(comment)
+        )
     return children
 
 
-def _changed(current: Lesson, lesson: Lesson, children, sections, comments) -> bool:
-    stored_sections, stored_comments = children or ([], [])
-    return (
-        current.model_dump() != lesson.model_dump()
-        or stored_sections != [_section_row(section) for section in sections]
-        or stored_comments != [_comment_row(comment) for comment in comments]
+def _rows(children: Children) -> Children:
+    return Children(
+        [_section_row(section) for section in children.sections],
+        [_comment_row(comment) for comment in children.comments],
     )
 
 
@@ -94,6 +108,10 @@ def _section_row(section: Section) -> tuple:
 
 def _comment_row(comment: Comment) -> tuple:
     return (comment.text, comment.likes)
+
+
+def _level_of(lesson: Lesson) -> dict:
+    return {"level": lesson.level, "reason": lesson.level_reason}
 
 
 def _lesson(doc: dict, level: dict) -> Lesson:
