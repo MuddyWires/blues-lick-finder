@@ -1,11 +1,14 @@
 """Search over lesson chunks: a TF-IDF index plus a vector index.
 
 The indexes are built lazily on first use, not at import time, and only from
-what is already on disk: this module never calls OpenAI to label lessons or
-embed chunks and never fetches from YouTube. Those are offline steps:
-`python -m lick_finder.integrations.youtube_data` (fetch), then
-`python -m lick_finder.integrations.index` (label and embed). If embeddings are
-missing, building the engine raises IndexNotBuilt.
+what is already on disk: the lessons in the catalog database and the cached
+embeddings. This module never calls OpenAI to label lessons or embed chunks and
+never fetches from YouTube. Those are offline steps:
+`python -m lick_finder.integrations.youtube_data` (fetch),
+`python -m lick_finder.integrations.index` (label and embed), then `make db`
+(import into the database). If embeddings are missing, building the engine
+raises IndexNotBuilt. The indexes are built once per process, so they see a new
+import only after a restart.
 """
 
 from dataclasses import dataclass
@@ -14,9 +17,9 @@ from functools import lru_cache
 from gitsource import chunk_documents
 from minsearch import Index
 
+from . import db
+from .catalog import read_documents
 from .embeddings import IndexNotBuilt, VectorIndex, best_chunk_per_video, retrieve
-from .lesson_cache import read_cache
-from .levels import apply_levels
 
 # IndexNotBuilt is re-exported: the agent layer catches it from here.
 __all__ = ["Engine", "IndexNotBuilt", "filter_level", "get_engine", "make_chunks", "search"]
@@ -40,7 +43,7 @@ def make_chunks(documents):
 
 @lru_cache(maxsize=1)
 def get_engine():
-    documents = apply_levels(read_cache())
+    documents = read_documents(db.get_engine())
     chunks = make_chunks(documents)
 
     index = Index(

@@ -1,12 +1,15 @@
 """The bundled demo data in data/sample/ must work with no API key and no index step."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from lick_finder.integrations import catalog_import
+from lick_finder.integrations.catalog import read_documents
+from lick_finder.integrations.db import db_path, get_engine
 from lick_finder.integrations.embeddings import chunk_vectors
-from lick_finder.integrations.levels import apply_levels
 from lick_finder.integrations.search import make_chunks
 
 SAMPLE = Path(__file__).parents[3] / "data" / "sample"
@@ -32,15 +35,61 @@ def test_every_sample_lesson_has_a_level():
     assert {d["video_id"] for d in lessons()} <= set(levels)
 
 
-def test_the_sample_engine_builds_from_the_cache_with_no_api_call():
-    docs = apply_levels(lessons(), json.loads((SAMPLE / "levels.json").read_text()))
-    chunks = make_chunks(docs)
+def sample_database(folder):
+    """The sample folder's database, built the way `make db` builds it."""
+    for name in ("lessons.json", "levels.json"):
+        shutil.copy(SAMPLE / name, folder / name)
+    catalog_import.main(folder)
+    return get_engine(db_path(folder))
+
+
+def test_the_sample_engine_builds_from_the_database_with_no_api_call(tmp_path):
+    chunks = make_chunks(read_documents(sample_database(tmp_path)))
 
     vectors = chunk_vectors(
         chunks, SAMPLE / "chunk_embeddings.npz"
-    )  # raises IndexNotBuilt if any is missing
+    )  # raises IndexNotBuilt if any is missing: the chunks must match the ones embedded
 
     assert len(vectors) == len(chunks) > 0
+
+
+def test_search_documents_carry_each_lessons_level_and_link(tmp_path):
+    levels = json.loads((SAMPLE / "levels.json").read_text())
+
+    docs = read_documents(sample_database(tmp_path))
+
+    assert [d["video_id"] for d in docs] == [d["video_id"] for d in lessons()]
+    for doc in docs:
+        assert doc["level"] == levels[doc["video_id"]]["level"]
+        assert doc["url"] == f"https://www.youtube.com/watch?v={doc['video_id']}"
+
+
+def test_search_documents_carry_each_lessons_comments_in_order(tmp_path):
+    (tmp_path / "lessons.json").write_text(
+        json.dumps(
+            [
+                {
+                    "video_id": "a",
+                    "title": "Hide Away",
+                    "transcript": "slow bends",
+                    "comments": [
+                        {"text": "Great tone", "likes": 12},
+                        {"text": "Thanks!", "likes": 3},
+                    ],
+                },
+                {"video_id": "b", "title": "Box licks", "transcript": "the box", "comments": []},
+            ]
+        )
+    )
+    (tmp_path / "levels.json").write_text("{}")
+    catalog_import.main(tmp_path)
+
+    docs = read_documents(get_engine(db_path(tmp_path)))
+
+    assert [d["comments"] for d in docs] == [
+        [{"text": "Great tone", "likes": 12}, {"text": "Thanks!", "likes": 3}],
+        [],
+    ]
 
 
 def test_lick_data_dir_points_the_app_at_another_folder(tmp_path):
