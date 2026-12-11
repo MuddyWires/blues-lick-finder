@@ -65,14 +65,18 @@ flowchart LR
         npz[("<b>chunk_embeddings.npz</b><br/>one vector per chunk,<br/>cached by text hash")]
     end
 
+    imp["<b>make db</b><br/>imports lessons, sections,<br/>comments and levels, never deletes"]
+    db[("<b>lick_finder.db</b><br/>SQLite, one per<br/>data folder")]
     app["<b>App and agent at runtime</b><br/>engine built in memory,<br/>no OpenAI call to label or embed"]
 
     topics --> fetch --> lessons
     lessons --> label --> levels
     lessons --> embed --> npz
-    levels -.->|"reads, never writes"| app
+    lessons --> imp
+    levels --> imp
+    imp --> db
+    db -.->|"reads"| app
     npz -.->|"reads, never writes"| app
-    lessons -.->|"reads"| app
 
 ```
 
@@ -84,6 +88,7 @@ flowchart LR
 |---|---|---|
 | fetch | `make fetch` | `integrations/youtube_data.py` |
 | label and embed | `make index` | `integrations/index.py`, `levels.py`, `embeddings.py` |
+| import into the database | `make db` | `integrations/catalog_import.py`, `db.py`, `tables.py` |
 | safe file writes | `write_text_atomic` | `integrations/files.py` |
 
 ## 3. How the agent is measured
