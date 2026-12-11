@@ -26,10 +26,11 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 - **A spec** (`/to-spec`): write it to `private/specs/<feature-slug>.md`. Never post it as an issue; apply no label.
 - **Tickets** (`/to-tickets`, `/triage`): draft them in chat first and wait for the user's approval, then create GitHub issues as above.
+- **Blocking edges for tickets that move data**: before setting blockers, search the code for every reader of the data a ticket moves. A ticket that changes one of those readers is blocked by the ticket that moves its data.
 
 ## When a skill says "fetch the relevant ticket"
 
-Read it as in **Read an issue** above. A spec is read from `private/specs/`.
+Read it as in **Read an issue** above. A spec is read from `private/specs/`. `private/` is untracked, so a worktree has none: read it from the main checkout at `$(git rev-parse --path-format=absolute --git-common-dir)/../private/`.
 
 ## Wayfinding operations
 
