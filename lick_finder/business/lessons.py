@@ -1,10 +1,12 @@
-"""Facts about lessons, looked up from the cache (no network, no OpenAI)."""
+"""Facts about lessons, looked up in the catalog database on each call (no
+network, no OpenAI), so a new `make db` import shows up without a restart."""
 
 import re
-from functools import lru_cache
 
-from ..integrations.lesson_cache import read_cache
-from ..integrations.levels import read_levels
+from sqlalchemy import Engine
+
+from ..integrations.catalog import has_lesson, read_lesson
+from ..integrations.db import get_engine
 from ..models import Chapter, LessonFacts, LessonPick, RecommendedLesson
 
 # A section title that only numbers the section ("Part 2", "Section 3:", "II")
@@ -16,36 +18,33 @@ _ONLY_A_NUMBER = re.compile(
 
 
 class LessonStore:
-    def __init__(self, documents, levels):
-        self._docs = {d["video_id"]: d for d in documents}
-        self._levels = levels
+    def __init__(self, engine: Engine):
+        self._engine = engine
 
     def __contains__(self, video_id):
-        return video_id in self._docs
+        return isinstance(video_id, str) and has_lesson(self._engine, video_id)
 
     def facts(self, video_id):
         """The facts for a video, or None if it isn't in our data."""
-        doc = self._docs.get(video_id)
-        if doc is None:
+        found = read_lesson(self._engine, video_id) if isinstance(video_id, str) else None
+        if found is None:
             return None
+        lesson, sections = found
 
         url = f"https://www.youtube.com/watch?v={video_id}"
-        chapters = []
-        for c in doc.get("chapters") or []:
-            start = int(c.get("start_time") or 0)
-            chapters.append(
-                Chapter(title=c.get("title") or "", start_sec=start, link=f"{url}&t={start}s")
-            )
-
+        chapters = [
+            Chapter(title=s.title, start_sec=s.start_sec, link=f"{url}&t={s.start_sec}s")
+            for s in sections
+        ]
         return LessonFacts(
             video_id=video_id,
             url=url,
-            title=doc.get("title") or "",
-            channel=doc.get("channel") or "",
-            duration_min=round((doc.get("duration_sec") or 0) / 60),
-            views=doc.get("view_count"),
-            level=self._levels.get(video_id, {}).get("level", "unclear"),
-            has_transcript=bool(doc.get("transcript")),
+            title=lesson.title,
+            channel=lesson.channel,
+            duration_min=round((lesson.duration_sec or 0) / 60),
+            views=lesson.view_count,
+            level=lesson.level,
+            has_transcript=bool(lesson.transcript),
             chapters=chapters,
         )
 
@@ -78,6 +77,6 @@ def _start_section(facts: LessonFacts, pick: LessonPick) -> Chapter | None:
     return section
 
 
-@lru_cache(maxsize=1)
 def get_store():
-    return LessonStore(read_cache(), read_levels())
+    """The store over the current data folder's database."""
+    return LessonStore(get_engine())

@@ -7,7 +7,7 @@ import re
 import pytest
 
 from lick_finder.agent import LickFinderTools, present, render
-from lick_finder.business.lessons import LessonStore
+from tests.catalog import catalog_store
 from tests.llm.utils import run_agent_test
 
 pytestmark = pytest.mark.llm
@@ -82,7 +82,7 @@ def tools_over(tmp_path, results):
         practice_log_path=tmp_path / "log.json",
         topics_path=tmp_path / "topics.txt",
         search_fn=lambda query, level=None: results,
-        store=LessonStore(results, {}),
+        store=catalog_store(tmp_path, results),
     )
 
 

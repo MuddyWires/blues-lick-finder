@@ -32,3 +32,10 @@ services:
     <<: *app
     command: ["python", "-m", "lick_finder.integrations.index"]
     profiles: ["fetch"]
+
+  # Builds or updates data/lick_finder.db from the fetch output. Run it after `index`:
+  # docker compose --profile fetch run --rm db
+  db:
+    <<: *app
+    command: ["python", "-m", "lick_finder.integrations.catalog_import"]
+    profiles: ["fetch"]

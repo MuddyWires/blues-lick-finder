@@ -1,4 +1,4 @@
-.PHONY: help install demo demo-app index lint format test test-llm run app label eval judge retrieval logs-to-cases fetch docker-up docker-fetch docker-index
+.PHONY: help install demo demo-app index db lint format test test-llm run app label eval judge retrieval logs-to-cases fetch docker-up docker-fetch docker-index docker-db
 
 help:            ## list the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/ -/'
@@ -8,14 +8,19 @@ install:         ## install dependencies (including the Streamlit app group)
 
 demo:            ## chat with the bundled sample data: no fetch or index needed (still needs OPENAI_API_KEY)
 	@touch data/sample/topics.txt
+	LICK_DATA_DIR=data/sample uv run python -m lick_finder.integrations.catalog_import
 	LICK_DATA_DIR=data/sample uv run python -m lick_finder
 
 demo-app:        ## the Streamlit chat on the bundled sample data
 	@touch data/sample/topics.txt
+	LICK_DATA_DIR=data/sample uv run python -m lick_finder.integrations.catalog_import
 	LICK_DATA_DIR=data/sample uv run --group app streamlit run streamlit_app/app.py
 
 index:           ## label new lessons and embed new chunks (the only step that calls OpenAI to prepare data)
 	uv run python -m lick_finder.integrations.index
+
+db:              ## build or update the lesson database of the data folder from lessons.json and levels.json (free)
+	uv run python -m lick_finder.integrations.catalog_import
 
 lint:            ## ruff lint and format check (what CI runs)
 	uv run ruff check .
@@ -62,3 +67,6 @@ docker-fetch:    ## fetch lesson data inside Docker (writes to ./data)
 
 docker-index:    ## label and embed inside Docker (writes to ./data)
 	docker compose --profile fetch run --rm index
+
+docker-db:       ## build or update the lesson database inside Docker (writes to ./data)
+	docker compose --profile fetch run --rm db

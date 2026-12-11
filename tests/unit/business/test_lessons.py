@@ -1,5 +1,7 @@
-from lick_finder.business.lessons import LessonStore
+import pytest
+
 from lick_finder.models import LessonPick
+from tests.catalog import catalog_store
 
 DOCS = [
     {
@@ -25,16 +27,17 @@ DOCS = [
 LEVELS = {"full": {"level": "beginner", "reason": "slow"}}
 
 
-def store():
-    return LessonStore(DOCS, LEVELS)
+@pytest.fixture
+def store(tmp_path):
+    return catalog_store(tmp_path, DOCS, LEVELS)
 
 
 def pick(video_id):
     return LessonPick(video_id=video_id, reason="Clear breakdown.")
 
 
-def test_facts_are_copied_from_the_data():
-    facts = store().facts("full")
+def test_facts_are_copied_from_the_data(store):
+    facts = store.facts("full")
     assert facts.url == "https://www.youtube.com/watch?v=full"
     assert (facts.title, facts.channel) == ("Hide Away intro", "Some Teacher")
     assert facts.duration_min == 10
@@ -43,15 +46,15 @@ def test_facts_are_copied_from_the_data():
     assert facts.has_transcript is True
 
 
-def test_chapters_get_timestamped_links():
-    chapters = store().facts("full").chapters
+def test_chapters_get_timestamped_links(store):
+    chapters = store.facts("full").chapters
     assert [c.title for c in chapters] == ["Intro", "The turnaround"]
     assert chapters[1].start_sec == 95
     assert chapters[1].link == "https://www.youtube.com/watch?v=full&t=95s"
 
 
-def test_missing_data_gets_safe_defaults():
-    facts = store().facts("bare")
+def test_missing_data_gets_safe_defaults(store):
+    facts = store.facts("bare")
     assert facts.level == "unclear"
     assert facts.has_transcript is False
     assert facts.views is None
@@ -59,17 +62,17 @@ def test_missing_data_gets_safe_defaults():
     assert facts.chapters == []
 
 
-def test_an_unknown_video_has_no_facts():
-    assert store().facts("nope") is None
+def test_an_unknown_video_has_no_facts(store):
+    assert store.facts("nope") is None
 
 
-def test_contains_checks_the_data():
-    assert "full" in store()
-    assert "nope" not in store()
+def test_contains_checks_the_data(store):
+    assert "full" in store
+    assert "nope" not in store
 
 
-def test_hydrate_keeps_order_and_separates_unknown_ids():
-    lessons, unknown = store().hydrate([pick("bare"), pick("made-up"), pick("full")])
+def test_hydrate_keeps_order_and_separates_unknown_ids(store):
+    lessons, unknown = store.hydrate([pick("bare"), pick("made-up"), pick("full")])
 
     assert [lesson.facts.video_id for lesson in lessons] == ["bare", "full"]
     assert unknown == ["made-up"]

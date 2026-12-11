@@ -16,17 +16,19 @@ The full data files are large and gitignored, so a fresh clone has none. Only `d
 ```
 make fetch                  # fetches every topic in data/topics.txt into data/lessons.json
 make index                  # labels each lesson's level and embeds the transcript chunks
+make db                     # imports the lessons, sections and levels into data/lick_finder.db
 ```
 
 - Fetching takes 1 to 3 minutes per topic. It uses unofficial tools, so it can be rate-limited or break.
 - `make index` is the only step that calls OpenAI to prepare the data. It labels levels 10 lessons per call and embeds chunks in batches of 100, saves as it goes, and skips anything already cached, so a second run costs nothing. For the full catalog it takes a few minutes and costs about $0.40 for levels (see design.md), plus a small amount for embeddings.
 - The app and the agent only read what `make index` produced. If the index is missing, search answers that it isn't ready and tells you to run `make index`, instead of labelling hundreds of lessons in the middle of a question.
-- Add your own topics by editing `data/topics.txt`, then run `make fetch` and `make index` again. The agent also appends topics there when it queues one.
+- `make db` is free and safe to re-run: it upgrades the database schema (Alembic migrations), adds lessons that aren't in it yet and never deletes one. Lesson lookups read the database on every question, so new lessons show up without restarting the app. Each data folder gets its own database; `make demo` builds the sample one.
+- Add your own topics by editing `data/topics.txt`, then run `make fetch`, `make index` and `make db` again. The agent also appends topics there when it queues one.
 
 
 ## Docker
 
-`docker-compose.yml` runs the Streamlit app on http://localhost:8501 (bound to localhost; the app has no login). It reads your `.env` and mounts `./data`, so fetch the data first (`make fetch`, or `make docker-fetch` inside Docker). `docker compose up --build` is the same as `make docker-up`.
+`docker-compose.yml` runs the Streamlit app on http://localhost:8501 (bound to localhost; the app has no login). It reads your `.env` and mounts `./data`, so fetch the data first (`make fetch`, `make index` and `make db`, or `make docker-fetch`, `make docker-index` and `make docker-db` inside Docker). The app upgrades the database schema when it starts. `docker compose up --build` is the same as `make docker-up`.
 
 
 ## Notebooks

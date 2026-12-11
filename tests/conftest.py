@@ -4,7 +4,7 @@ import pytest
 from dotenv import load_dotenv
 
 from lick_finder.agent import LickFinderAgentConfig, LickFinderTools, create_agent
-from lick_finder.business.lessons import LessonStore
+from tests.catalog import catalog_store
 from tests.llm.cost_tracker import display_total_usage
 
 load_dotenv()
@@ -90,7 +90,7 @@ def tools(tmp_path):
         practice_log_path=tmp_path / "practice_log.json",
         topics_path=topics,
         search_fn=lambda query, level=None: LESSONS,
-        store=LessonStore(LESSONS, LEVELS),
+        store=catalog_store(tmp_path, LESSONS, LEVELS),
     )
 
 
