@@ -17,6 +17,8 @@ data/sample/topics.txt
 *.db
 *.db-wal
 *.db-shm
+# their import logs (make db)
+db_import_*.log
 notebooks/03-search-eval.ipynb
 reference/
 

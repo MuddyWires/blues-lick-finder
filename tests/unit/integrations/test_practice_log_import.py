@@ -72,6 +72,8 @@ def test_a_second_run_refuses_and_changes_nothing(folder, capsys):
     assert refused.value.code != 0
     assert "already" in capsys.readouterr().err
     assert [e["video_id"] for e in saved(folder)] == ["b", "a"]
+    logged = "".join(path.read_text() for path in (folder / "logs").glob("db_import_*.log"))
+    assert "2 saved lessons imported" in logged and "already" in logged
 
 
 def test_a_lesson_listed_twice_fails_the_whole_import(folder, capsys):

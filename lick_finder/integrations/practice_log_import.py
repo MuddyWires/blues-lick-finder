@@ -8,7 +8,6 @@ file is left where it is, as a backup; the app no longer reads it.
 """
 
 import json
-import sys
 from datetime import date
 from pathlib import Path
 
@@ -17,6 +16,7 @@ from sqlmodel import Session, select
 
 from ..paths import DATA_DIR
 from .db import db_path, get_engine, migrate
+from .import_log import import_log
 from .tables import Lesson, SavedLesson
 
 LOG_NAME = "practice_log.json"
@@ -66,17 +66,23 @@ def _saved(entry: dict) -> SavedLesson:
 
 def main(data_dir: Path = DATA_DIR) -> int:
     source = Path(data_dir) / LOG_NAME
-    if not source.exists():
-        print(f"{source}: not found, nothing to import")
-        return 0
     path = db_path(data_dir)
-    migrate(path)
-    try:
-        copied = import_practice_log(get_engine(path), json.loads(source.read_text()))
-    except ImportRefused as refused:
-        print(f"{path}: {refused}", file=sys.stderr)
-        raise SystemExit(1) from None
-    print(f"{path}: {copied} saved lessons imported from {source} (the file is kept)")
+    with import_log(data_dir, "practice log import") as log:
+        if not source.exists():
+            log.info("%s: not found, nothing to import", source)
+            return 0
+        migrate(path)
+        try:
+            copied = import_practice_log(get_engine(path), json.loads(source.read_text()))
+        except ImportRefused as refused:
+            log.error("%s: %s", path, refused)
+            copied = None
+        else:
+            log.info(
+                "%s: %d saved lessons imported from %s (the file is kept)", path, copied, source
+            )
+    if copied is None:
+        raise SystemExit(1)
     return copied
 
 
