@@ -35,10 +35,10 @@ test:            ## free tests: no model calls, no network
 test-llm:        ## also the tests that call a real model (costs a few cents)
 	uv run pytest --llm
 
-run:             ## terminal chat
+run: db          ## terminal chat (updates the lesson database first)
 	uv run python -m lick_finder
 
-app:             ## Streamlit chat on http://localhost:8501
+app: db          ## Streamlit chat on http://localhost:8501 (updates the lesson database first)
 	uv run --group app streamlit run streamlit_app/app.py
 
 fetch:           ## fetch new lesson topics from YouTube into data/lessons.json

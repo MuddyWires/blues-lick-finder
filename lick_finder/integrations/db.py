@@ -25,10 +25,14 @@ def db_path(data_dir: Path = DATA_DIR) -> Path:
     return Path(data_dir) / DB_NAME
 
 
-@cache
 def get_engine(path: Path | None = None) -> Engine:
     """One engine per database file, shared by the process."""
-    engine = create_engine(f"sqlite:///{path or db_path()}")
+    return _engine(Path(path or db_path()).resolve())
+
+
+@cache
+def _engine(path: Path) -> Engine:
+    engine = create_engine(f"sqlite:///{path}")
     event.listen(engine, "connect", _configure)
     return engine
 
