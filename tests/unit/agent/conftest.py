@@ -1,7 +1,7 @@
 import pytest
 
 from lick_finder.agent import LickFinderTools
-from lick_finder.business.lessons import LessonStore
+from tests.catalog import catalog_store
 
 KNOWN_IDS = ["abc", "a", "b", "c", "old", "new"]
 
@@ -16,5 +16,5 @@ def tools(tmp_path):
         practice_log_path=tmp_path / "practice_log.json",
         topics_path=topics,
         search_fn=lambda query, level=None: [{"query": query, "level": level}],
-        store=LessonStore([{"video_id": v} for v in KNOWN_IDS], {}),
+        store=catalog_store(tmp_path, [{"video_id": v} for v in KNOWN_IDS]),
     )

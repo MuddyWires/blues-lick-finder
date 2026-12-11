@@ -13,6 +13,10 @@ data/practice_log.json
 # the demo writes these into data/sample/ while you chat
 data/sample/practice_log.json
 data/sample/topics.txt
+# the lesson database of each data folder (make db)
+*.db
+*.db-wal
+*.db-shm
 notebooks/03-search-eval.ipynb
 reference/
 

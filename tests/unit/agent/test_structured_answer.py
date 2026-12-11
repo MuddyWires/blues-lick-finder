@@ -105,13 +105,15 @@ async def test_the_model_can_choose_between_a_plain_reply_and_a_reply_with_lesso
     assert type(result.output).__name__ == "Reply"  # no `lessons` field to fill for a refusal
 
 
-async def test_the_markdown_version_keeps_each_field_on_its_own_line_and_escapes_titles():
+async def test_the_markdown_version_keeps_each_field_on_its_own_line_and_escapes_titles(
+    tmp_path,
+):
     from lick_finder.agent import render_markdown
-    from lick_finder.business.lessons import LessonStore
+    from tests.catalog import catalog_store
 
-    store = LessonStore(
+    store = catalog_store(
+        tmp_path,
         [{"video_id": "abc", "title": "Cool [lick](http://evil.example) *now*", "channel": "A_B"}],
-        {},
     )
     response = AgentResponse(
         answer="Try this.", lessons=[LessonPick(video_id="abc", reason="Clear.")]

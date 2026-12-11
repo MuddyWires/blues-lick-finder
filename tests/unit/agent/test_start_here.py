@@ -13,7 +13,7 @@ from lick_finder.agent import (
     render,
     render_markdown,
 )
-from lick_finder.business.lessons import LessonStore
+from tests.catalog import catalog_store
 
 from .helpers import scripted
 
@@ -33,7 +33,9 @@ def ask(tmp_path):
     fields, then present its answer as the learner sees it."""
 
     async def run(pick, chapters=SECTIONS):
-        store = LessonStore([{"video_id": "abc", "title": "Hide Away", "chapters": chapters}], {})
+        store = catalog_store(
+            tmp_path, [{"video_id": "abc", "title": "Hide Away", "chapters": chapters}]
+        )
         (tmp_path / "topics.txt").write_text("")
         tools = LickFinderTools(
             practice_log_path=tmp_path / "log.json",
